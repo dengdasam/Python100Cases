@@ -1,0 +1,4 @@
+# 统一使用 LF，避免跨平台行尾抖动
+* text=auto eol=lf
+*.py text eol=lf
+*.md text eol=lf

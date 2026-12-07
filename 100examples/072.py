@@ -50,16 +50,16 @@ class List:
             return
         temp = self.head
         cur_pos = 0
-        while temp is not Node:
+        while temp is not None:
             cur_pos += 1
             if cur_pos == pos-1:
                 node.next = temp.next
-                temp.next =node
+                temp.next = node
                 break
             temp = temp.next
 
     def reverse(self, head):
-        if head is None and head.next is None:
+        if head is None or head.next is None:   # 原写成 and，空链表/单结点时会抛 AttributeError
             return head
         pre = head
         cur = head.next
@@ -85,3 +85,10 @@ if __name__=='__main__':
         node=Node(i)
         link.append(node)
     print(link.print_list(head))
+
+    # 补上 insert / delete / reverse 的调用，验证链表操作确实可用
+    link.insert(3, Node(99))
+    print('在第3个位置插入99 ->', link.print_list(head))
+    link.delete(3)
+    print('删除第3个结点     ->', link.print_list(head))
+    print('反转              ->', link.print_list(link.reverse(head)))

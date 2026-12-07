@@ -1,0 +1,13 @@
+# 示例运行产生的临时文件
+100examples/test1.txt
+100examples/test2.txt
+100examples/test3.txt
+100examples/out097.txt
+100examples/out098.txt
+
+# 校验报告
+report.json
+
+# Python
+__pycache__/
+*.py[cod]

@@ -50,16 +50,16 @@ class List:
             return
         temp = self.head
         cur_pos = 0
-        while temp is not Node:
+        while temp is not None:
             cur_pos += 1
             if cur_pos == pos-1:
                 node.next = temp.next
-                temp.next =node
+                temp.next = node
                 break
             temp = temp.next
 
     def reverse(self, head):
-        if head is None and head.next is None:
+        if head is None or head.next is None:   # 原写成 and，空链表/单结点时会抛 AttributeError
             return head
         pre = head
         cur = head.next
