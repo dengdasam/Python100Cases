@@ -1,0 +1,2 @@
+[跳过] 本示例需要 tkinter（Python 标准库图形模块），当前环境不可用。
+       macOS 可用 brew install python-tk；Linux 可用 apt install python3-tk。

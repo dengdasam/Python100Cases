@@ -1,0 +1,5 @@
+输入字符串：abcde
+space:  0
+digit:  0
+alpha:  5
+other:  0

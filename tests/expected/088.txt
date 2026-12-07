@@ -1,0 +1,6 @@
+input a number: 3
+***
+input a number: 5
+*****
+input a number: 2
+**

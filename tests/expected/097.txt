@@ -1,0 +1,6 @@
+输入文件名:
+out097.txt
+输入字符串:
+hello
+helloworld
+world#

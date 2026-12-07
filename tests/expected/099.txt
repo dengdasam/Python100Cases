@@ -1,0 +1,3 @@
+test1.txt -> helloworld
+test2.txt -> python100
+test3.txt -> 001dehhlllnoooprtwy

@@ -16,4 +16,4 @@ def _prompt(tip=''):
 
 
 for i in range(3):
-    print('*'*int(_prompt('_prompt a number: ')))
+    print('*'*int(_prompt('input a number: ')))

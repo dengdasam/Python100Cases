@@ -1,0 +1,43 @@
+input student num:
+1
+input student name:
+tom
+score:
+80
+score:
+90
+score:
+85
+input student num:
+2
+input student name:
+amy
+score:
+70
+score:
+75
+score:
+88
+input student num:
+3
+input student name:
+bob
+score:
+60
+score:
+65
+score:
+90
+[['1', 'tom', [80, 90, 85]], ['2', 'amy', [70, 75, 88]], ['3', 'bob', [60, 65, 90]]]
+1     tom
+80
+90
+85
+2     amy
+70
+75
+88
+3     bob
+60
+65
+90

@@ -33,7 +33,7 @@ def dcall(fp,n):
     return s
  
 if __name__ == '__main__':
-    n = int(_prompt('_prompt a number: '))
+    n = int(_prompt('input a number: '))
     if n % 2 == 0:
         sum = dcall(peven,n)
     else:

@@ -1,0 +1,10 @@
+class dummy num: 1
+global num:  10
+class dummy num: 2
+global num:  100
+class dummy num: 3
+global num:  1000
+class dummy num: 4
+global num:  10000
+class dummy num: 5
+global num:  100000
