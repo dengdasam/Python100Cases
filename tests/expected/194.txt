@@ -117,6 +117,6 @@
     getsize  4
     isfile   True
   subprocess 可以直接传 Path（3.6+）：
-     0 （返回码 0 表示成功）
+     0
   str + Path 报错： can only concatenate str (not "WindowsPath") to str
   正确做法：f"prefix_{p}" 或 "prefix_" + str(p)

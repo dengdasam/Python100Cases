@@ -9,8 +9,15 @@
     python run_all.py               # 全部跑一遍
     python run_all.py 001 072 200   # 只跑指定编号
     python run_all.py --range 101 150  # 只跑某个区间
-    python run_all.py --timeout 10  # 调整单个示例超时（秒，默认 6）
+    python run_all.py --timeout 30  # 调整单个示例超时（秒，默认 20）
     python run_all.py --report      # 结果另存为 report.json
+
+超时阈值说明:
+    默认 20 秒而非更短，是因为有若干题本身就要跑几秒到十几秒：
+      200  线程/协程实测（大量 sleep 与 GIL 压测）  本机约 4.6s
+      009/010  循环里 sleep(1)                      各约 4.3s
+      178  队列与 OrderedDict 演示                  约 2.8s
+    旧默认值 6 秒在较慢的机器或 CI 上会把这几题误判成超时。
 """
 import argparse
 import json
@@ -25,7 +32,8 @@ EXAMPLES_DIR = os.path.join(HERE, '100examples')
 TOTAL_CASES = 200
 
 # 需要图形界面的示例：无 tkinter 时会被脚本自身识别并跳过
-GUI_CASES = {'056', '057', '058', '059', '063', '064', '065', '098'}
+# 注意：098 是「磁盘写入II」，纯文件读写题，不在此列（曾误入）
+GUI_CASES = {'056', '057', '058', '059', '063', '064', '065'}
 
 
 def run_one(num, timeout):
@@ -59,7 +67,8 @@ def main():
     parser.add_argument('cases', nargs='*', help='只运行指定编号，如 001 072')
     parser.add_argument('--range', nargs=2, type=int, metavar=('START', 'END'),
                         help='只运行某个编号区间，如 --range 101 150')
-    parser.add_argument('--timeout', type=float, default=6.0, help='单个示例超时秒数')
+    parser.add_argument('--timeout', type=float, default=20.0,
+                        help='单个示例超时秒数（默认 20，见文件头说明）')
     parser.add_argument('--report', action='store_true', help='输出 report.json')
     args = parser.parse_args()
 

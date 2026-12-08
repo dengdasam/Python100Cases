@@ -57,4 +57,4 @@
   os.sep        : '\\'
   os.pathsep    : ';'
   os.linesep    : '\r\n'
-  平台          : win32
+  平台 : <PLATFORM>

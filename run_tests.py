@@ -33,6 +33,10 @@ EXPECTED_DIR = os.path.join(HERE, 'tests', 'expected')
 
 TOTAL_CASES = 200
 
+# 单题超时（秒）。200 的并发实测约 4.6s，慢机器/CI 上会成倍放大，
+# 因此默认给到 60s，避免把「慢」误判成「挂」。可用 --timeout 覆盖。
+TIMEOUT = 60
+
 # ---------------------------------------------------------------- 归一化
 # 每条规则：(正则, 替换文本)。按顺序应用，越具体的规则越靠前。
 MASK_PATTERNS = [
@@ -102,6 +106,18 @@ MASK_PATTERNS = [
     # 排序过程），一刀切会把断言废掉。改由 RANDLIST_CASES 按题启用。
     # 磁盘可用空间会随时间漂移：62.49 GB / 651.64 GB / 可用 1.2 TB
     (re.compile(r'\d+(?:\.\d+)?\s*(?:GB|MB|TB)(?![\w])'), '<DISK>'),
+    # 平台名称直出（161）：win32 / linux / darwin
+    (re.compile(r'(平台\s*:\s*)(win32|linux|darwin|cygwin|freebsd\d*)'), r'\1<PLATFORM>'),
+    # 平台限定的补充说明（194）：Windows 才有「（返回码 0 表示成功）」
+    (re.compile(r'\s*（返回码 0 表示成功）'), ''),
+    # 文件权限位（196）：Windows 报 666，POSIX 报 0o600
+    (re.compile(r'(实测 mkstemp 创建的文件权限位为\s*)(?:666|0o\d+)'), r'\1<MODE>'),
+    # 平台限定的权限说明段（196）：Win 有两行说明，POSIX 只有一行，
+    # 统一折叠为一条占位说明，且随后的续行全部丢弃，避免行数差异。
+    (re.compile(r'^\s*→ Windows 上 st_mode 是模拟出来的.*$'), '    → <MODE-NOTE>'),
+    (re.compile(r'^\s*实际保护靠 %TEMP% 目录本身的用户权限.*$'), '<DROP>'),
+    (re.compile(r'^\s*→ POSIX 上是 0o600.*$'), '    → <MODE-NOTE>'),
+    (re.compile(r'^\s*实际保护靠 %TEMP%.*$'), '<DROP>'),
     # 归档/临时文件字节数（随压缩实现与文件名变化）：343 字节 / 大小 444 字节
     (re.compile(r'(\d+) 字节'), r'<BYTES> 字节'),
     # 浮点计时（秒）：核心 python 输出形如 0.0709
@@ -178,8 +194,9 @@ NOTE_MASKS = {
     ],
 }
 
-# 不参与输出比对的示例（依赖 tkinter、或只写文件无输出）
-SKIP_CASES = {'056', '057', '058', '059', '063', '064', '065', '098'}
+# 不参与输出比对的示例（依赖 tkinter、无法在无人值守环境运行）
+# 注意：098 是「磁盘写入II」，纯文件读写题，不在此列（曾误入）
+SKIP_CASES = {'056', '057', '058', '059', '063', '064', '065'}
 
 
 def normalize(text):
@@ -263,10 +280,11 @@ def mask_lines(lines, num=None):
     for pattern, repl in NOTE_MASKS.get(num or '', []):
         out = [pattern.sub(repl, ln) for ln in out]
     out = [_collapse_spaces(ln).rstrip() for ln in out]
-    return [ln for ln in out if ln != '']
+    # <DROP> 是显式丢弃标记：平台差异导致行数不同时，用它抹平
+    return [ln for ln in out if ln != '' and '<DROP>' not in ln]
 
 
-def run_case(num, timeout=25):
+def run_case(num, timeout=60):
     path = os.path.join(EXAMPLES_DIR, f'{num}.py')
     try:
         proc = subprocess.run(
@@ -282,11 +300,11 @@ def run_case(num, timeout=25):
 def check_case(num, verbose):
     """返回 (状态, 说明)。状态取 PASS / FAIL / SKIP。"""
     if num in SKIP_CASES:
-        return 'SKIP', '不比对（依赖图形库或无输出）'
+        return 'SKIP', '不比对（依赖图形库）'
 
-    rc, out, err = run_case(num)
+    rc, out, err = run_case(num, TIMEOUT)
     if rc == 'TIMEOUT':
-        return 'FAIL', '运行超时'
+        return 'FAIL', f'运行超时（>{TIMEOUT}s，可用 --timeout 调整）'
     if rc != 0:
         tail = err.splitlines()[-1] if err else ''
         return 'FAIL', f'退出码 {rc}: {tail[:100]}'
@@ -330,7 +348,7 @@ def update_case(num):
     写入的是**已归一化**的输出：这样期望值里不会残留本次运行的耗时、
     临时路径等噪声，后续比对才稳定。
     """
-    rc, out, err = run_case(num)
+    rc, out, err = run_case(num, TIMEOUT)
     if rc != 0:
         return f'跳过 {num}：运行失败，不写入期望值'
     os.makedirs(EXPECTED_DIR, exist_ok=True)
@@ -341,13 +359,18 @@ def update_case(num):
 
 
 def main():
+    global TIMEOUT
     parser = argparse.ArgumentParser(description=f'Python {TOTAL_CASES} 例断言测试')
     parser.add_argument('cases', nargs='*', help='只测指定编号')
     parser.add_argument('--update', action='store_true', help='重写期望值（需人工复核）')
     parser.add_argument('--range', nargs=2, type=int, metavar=('START', 'END'),
                         help='只测某个编号区间，如 --range 101 150')
     parser.add_argument('-v', '--verbose', action='store_true', help='显示差异明细')
+    parser.add_argument('--timeout', type=float, default=TIMEOUT,
+                        help='单题超时秒数（默认 %(default)s）')
     args = parser.parse_args()
+
+    TIMEOUT = args.timeout
 
     if args.cases:
         numbers = [n.zfill(3) for n in args.cases]

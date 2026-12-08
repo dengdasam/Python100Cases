@@ -1,4 +1,7 @@
 # 示例运行产生的临时文件
+# 说明：097/098/099 已改为在临时目录内读写（见各脚本内的 TemporaryDirectory），
+# 正常运行不会再在仓库里产生这些文件。以下条目仅作兜底 —— 若有人手动以交互
+# 模式运行旧版本脚本，或从旧提交切回来，仍能避免误提交。
 100examples/test1.txt
 100examples/test2.txt
 100examples/test3.txt
