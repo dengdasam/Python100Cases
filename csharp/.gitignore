@@ -1,0 +1,47 @@
+## Build results
+bin/
+obj/
+[Bb]in/
+[Oo]bj/
+artifacts/
+
+## .NET
+*.user
+*.userosscache
+*.suo
+*.userprefs
+project.lock.json
+project.files
+*.nuget.props
+*.nuget.targets
+*.nupkg
+*.snupkg
+packages/
+.nuget/
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+coverage*.json
+coverage*.xml
+coverage*.info
+
+## Rider / VS Code
+.idea/
+.vs/
+.vscode/
+*.swp
+*.swo
+
+## OS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+## Misc
+*.log
+*.tmp
+_ReSharper*/
+*.DotSettings.user
