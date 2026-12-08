@@ -1,0 +1,51 @@
+=== normal 用法 ===
+  动作      : count
+  路径      : ['data/']
+  后缀过滤  : (不过滤)
+  条数限制  : 5
+  详细模式  : False
+  排序方式  : name
+  动作      : list
+  路径      : ['a.py', 'b.py']
+  后缀过滤  : .py
+  条数限制  : 10
+  详细模式  : True
+  排序方式  : name
+  动作      : info
+  路径      : ['.']
+  后缀过滤  : (不过滤)
+  条数限制  : 5
+  详细模式  : False
+  排序方式  : size
+=== 自动生成 --help ===
+  usage: filetool [-h] [-e EXT] [-n LIMIT] [-v] [--sort-by-name |
+                  --sort-by-size] [--version]
+                  {count, info, list} paths [paths ...]
+  一个演示用的文件处理工具
+  positional arguments:
+    {count, info, list}  要执行的动作
+    paths              一个或多个路径
+  options:
+    -h, --help         show this help message and exit
+    -e, --ext EXT      按后缀过滤，例如 .py
+    -n, --limit LIMIT  最多显示几条，默认 5
+    -v, --verbose      显示详细信息
+    --sort-by-name     按名字排序
+    --sort-by-size     按大小排序
+    --version          show program's version number and exit
+  示例: python 159.py count data/ --ext .py -v
+=== 自动校验：非法参数会直接报错并提示用法 ===
+  argv=['unknown', 'x']
+    -> filetool: error: argument action: invalid choice: 'unknown' (choose from 'count', 'list', 'info')
+  argv=['count']
+    -> filetool: error: the following arguments are required: paths
+  argv=['count', 'a', '-n', 'abc']
+    -> filetool: error: argument -n/--limit: invalid int value: 'abc'
+  argv=['count', 'a', '--sort-by-name', '--sort-by-size']
+    -> filetool: error: argument --sort-by-size: not allowed with argument --sort-by-name
+=== 默认值 ===
+  ext: None  limit: 5  verbose: False
+=== 类型安全 ===
+  --limit 3 得到 3（int 而非 str）
+=== 短选项可以合并写 ===
+  -vn 7 等价于 -v -n 7，得到 verbose=True, limit=7

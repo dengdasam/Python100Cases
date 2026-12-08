@@ -1,0 +1,45 @@
+=== 目录初态 ===
+   data-2024.csv
+   image 01.png
+   My File (1).TXT
+   notes.md
+   报告 第一版.txt
+=== 方案一：统一成 snake_case ===
+    data-2024.csv          -> data_2024.csv
+    image 01.png           -> image_01.png
+    My File (1).TXT -> <TMPNAME>.txt
+  = notes.md               -> notes.md
+    报告 第一版.txt             -> 报告_第一版.txt
+  校验: 通过，无冲突
+=== 预演（dry_run）===
+   [模拟] data-2024.csv -> data_2024.csv
+   [模拟] image 01.png -> image_01.png
+   [模拟] My File (1).TXT -> <TMPNAME>.txt
+   [模拟] 报告 第一版.txt -> 报告_第一版.txt
+  仍未改动，目录还是原样: My File (1).TXT
+=== 真正执行 ===
+   [已改] data-2024.csv -> data_2024.csv
+   [已改] image 01.png -> image_01.png
+   [已改] My File (1).TXT -> <TMPNAME>.txt
+   [已改] 报告 第一版.txt -> 报告_第一版.txt
+  执行后:
+    data_2024.csv
+    image_01.png
+    <TMPNAME>.txt
+    notes.md
+    报告_第一版.txt
+=== 方案二：按序号编号（只处理 .txt）===
+  <TMPNAME>.txt -> doc_001.txt
+  报告_第一版.txt             -> doc_002.txt
+=== 冲突检测演示 ===
+  两个文件映射到同一名字:
+    a.txt 与 b.txt 都映射到 same.txt: 冲突
+  目标已存在:
+    a.txt -> b.txt: 目标已存在
+  含非法字符:
+    a.txt -> x:y.txt: 含非法字符 :
+=== 只改后缀不动名字 ===
+  photo.JPEG   -> photo.jpeg
+  scan.PNG     -> scan.png
+  注意 Path("photo.JPEG").stem == "photo"，suffix 保留原大小写
+  实际结果: photo | .JPEG

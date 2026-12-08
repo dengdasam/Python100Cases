@@ -1,1 +1,15 @@
-2015-08-28 00:00:00
+待解析文本：'Aug 28 2015 12:00AM'
+期望结果： <DATETIME>
+[未安装 dateutil，使用标准库降级]
+  dt = <DATETIME>
+  类型   datetime
+  标准库需要为每种格式单独写格式串：
+    '2015-08-28' + '%Y-%m-%d' -> <DATETIME>
+    '28/08/2015' + '%d/%m/%Y' -> <DATETIME>
+    'Aug 28 2015' + '%b %d %Y' -> <DATETIME>
+  安装 dateutil 后可以自动识别：pip install python-dateutil
+两种方式的取舍：
+  - 标准库 strptime  -- 零依赖，但格式串必须与输入严格一致
+  - dateutil.parse    -- 容错强，代价是引入第三方依赖
+  - 生产建议：只处理自家生成的格式时用标准库；
+    要解析用户随意输入或外部系统的不定格式时才上 dateutil。

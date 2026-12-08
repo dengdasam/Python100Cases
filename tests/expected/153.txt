@@ -1,0 +1,72 @@
+=== 原始文本 ===
+  1. Python is a programming language. Python is easy to learn,
+  2. and Python is powerful. 很多人用 Python 做数据分析。
+  3. 数据分析需要 pandas，也可以用标准库 csv。
+  4. 学习 Python 的关键是多写代码，多写代码才能熟练。
+=== 基础统计 ===
+  总字符数      : 157
+  行数        : 4
+  非空行数      : 4
+  英文词数      : 18
+  不同英文词     : 12
+  汉字数       : 40
+  不同汉字      : 30
+  句子数       : 5
+  标点数       : 8
+=== 英文词频 ===
+  python       5
+  is           3
+  a            1
+  programming  1
+  language     1
+  easy         1
+  to           1
+  learn        1
+  and          1
+  powerful     1
+  pandas       1
+  csv          1
+=== 去掉停用词后的关键词 ===
+  python       5
+  programming  1
+  language     1
+  easy         1
+  learn        1
+  powerful     1
+  pandas       1
+  csv          1
+=== 中文单字频次 (Top 10) ===
+  多 ███ 3
+  用 ██ 2
+  数 ██ 2
+  据 ██ 2
+  分 ██ 2
+  析 ██ 2
+  写 ██ 2
+  代 ██ 2
+  码 ██ 2
+  很 █ 1
+=== 中文双字组合 (Top 8，比单字更有语义) ===
+  数据     2
+  据分     2
+  分析     2
+  多写     2
+  写代     2
+  代码     2
+  很多     1
+  多人     1
+=== 最长英文词 ===
+  ['programming', 'language', 'powerful', 'pandas', 'python']
+=== 英文词搭配 (Top 5) ===
+  python is                3
+  is a                     1
+  a programming            1
+  programming language     1
+  language python          1
+=== 边界情况 ===
+  ''         -> 英文词 []，汉字 []
+  '   '      -> 英文词 []，汉字 []
+  '...'      -> 英文词 []，汉字 []
+  'a'        -> 英文词 ['a']，汉字 []
+  '中文'       -> 英文词 []，汉字 ['中', '文']
+  'a-b c_d'  -> 英文词 ['a-b', 'c', 'd']，汉字 []

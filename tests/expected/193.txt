@@ -1,0 +1,105 @@
+=== 1. 拼接与拆分 ===
+  用 / 拼接         /home/user/docs/report.pdf （PurePosixPath，跨平台一致）
+  同样写法用 Path    \home\user\docs\report.pdf ← 在 Windows 上会变成本地风格
+  parts             ('/', 'home', 'user', 'docs', 'report.pdf')
+  parent            /home/user/docs
+  parent.parent     /home/user
+  name              report.pdf
+  stem（去后缀）     report
+  suffix（后缀）     .pdf
+  suffixes（全部）   ['.tar', '.gz']
+  anchor（根）       /
+  with_suffix(".txt") /home/user/docs/report.txt
+  with_name("x.csv")  /home/user/docs/x.csv
+  report.tar.gz 的 stem = report.tar  suffix = .gz  → 只剥掉最后一层
+  想剥掉 .tar.gz 要手工处理: report
+=== 2. 跨平台路径 ===
+  Windows 路径 C:\Users\me\data\a.txt
+    drive C:  root \  parts ('C:\\', 'Users', 'me', 'data', 'a.txt')
+  Posix 路径   /home/me/data/a.txt
+    drive ''  root /
+  在 Windows 上算 Posix 路径：
+    PurePosixPath("/a") / "b" / "c" = /a/b/c
+  在 Posix 上算 Windows 路径：
+    PureWindowsPath("C:/a") / "b" = C:\a\b
+  同一个文件在不同平台的表示：
+    Windows: a\b\c.txt
+    Posix  : a/b/c.txt
+  注意：Path 在 Windows 上会自动把 / 转成 \ 显示，但代码里写 / 就行
+=== 3. cwd 与 __file__ ===
+  当前工作目录 cwd()       D:\workbuddy\2026-12-07-13-45-34\_repo\100examples
+  本脚本所在目录             D:\workbuddy\2026-12-07-13-45-34\_repo\100examples
+  本脚本文件名               193.py
+  本脚本绝对路径             D:\workbuddy\2026-12-07-13-45-34\_repo\100examples\193.py
+  推荐的资源目录写法         D:\workbuddy\2026-12-07-13-45-34\_repo\100examples\data
+  → 用 __file__ 定位，不受启动目录影响；
+    用 cwd 定位则依赖于“从哪里运行脚本”，很容易出错
+  relative_to(脚本目录)      193.py
+  <TMPNAME> True
+=== 4. glob 与 rglob ===
+  目录结构：
+    a.py
+    b.txt
+    pkg/c.py
+    pkg/d.md
+    pkg/sub/e.py
+    pkg/sub/f.txt
+  root.iterdir()（只一层）：
+    a.py
+    b.txt
+    pkg / (目录)
+  glob("*.py")（只当前层）：
+    ['a.py']
+  rglob("*.py")（递归）：
+    ['a.py', 'pkg/c.py', 'pkg/sub/e.py']
+  rglob("*") 全部条目：
+    ['a.py', 'b.txt', 'pkg', 'pkg/c.py', 'pkg/d.md', 'pkg/sub', 'pkg/sub/e.py', 'pkg/sub/f.txt']
+  glob("[ab].*")： ['a.py', 'b.txt']
+  rglob("**/sub/*")： ['e.py', 'f.txt']
+  第一次 list: 1
+  第二次 list: 0 ← 生成器已耗尽
+  所有目录： ['pkg', 'pkg/sub']
+  文件总数 6，总字节 39
+=== 5. 读写文本与二进制 ===
+  写入完成，大小 <BYTES> 字节
+  读回（utf-8）:
+    1: 第一行
+    2: 第二行
+  追加后行数 3
+  逐行迭代：
+    1: 第一行
+    2: 第二行
+    3: 第三行
+  二进制读回 b'\x00\x01\x02\xff'
+  stat 信息 size= 4 mtime= <EPOCH>
+  小文件用 read_text/write_text，大文件用 open 流式处理
+=== 6. 目录创建与删除 ===
+  创建多层目录 a/b/c  存在: True
+  重复 mkdir(exist_ok=True) 不报错 ✓
+  不加 exist_ok 会报错： FileExistsError
+  每一级都存在：
+    .        exists=True
+    a        exists=True
+    a/b      exists=True
+    a/b/c    exists=True
+  删除空目录 ✓ False
+  删除非空目录会报错： OSError （要递归删除用 shutil.rmtree）
+=== 7. 路径比较与排序 ===
+  原始 ['b.txt', 'a.txt', 'C.txt', 'a1.txt']
+  排序（按字符串） ['a.txt', 'a1.txt', 'b.txt', 'C.txt']
+  按名字排序        ['C.txt', 'a.txt', 'a1.txt', 'b.txt']
+  按后缀分组        {'.txt': ['b.txt', 'a.txt', 'C.txt', 'a1.txt']}
+  a = \tmp\x\..\x\a.txt
+  b = \tmp\x\a.txt
+  a == b ? False ← False，Path 不做 .. 归一化，只比字面量
+  a.resolve() = D:\tmp\x\a.txt （会触及文件系统，且两者都不存在时
+                              Windows 上可能抛错，因此要小心）
+  → 要判断两个路径是否指向同一文件，用 os.path.samefile()
+    （要求文件已存在），或者两边都先 resolve(strict=False)
+  as_posix() ['b.txt', 'a.txt', 'C.txt', 'a1.txt']
+=== 8. 路径与 URI 互转 ===
+  路径 <TMPPATH> b\c.txt
+  as_uri() fil<TMPPATH>
+  注意空格被编码成 %20，中文也会被百分号编码
+  from_uri() <TMPPATH> b\c.txt （3.13+）
+  相对路径 as_uri() 报错： relative path can't be expressed as a file URI

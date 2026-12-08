@@ -1,2 +1,2 @@
 input a number: 10
-1.1416666666666666
+<FLOAT>

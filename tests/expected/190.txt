@@ -1,0 +1,107 @@
+=== 1. 四种核心类型 ===
+  date <DATE> 年 2026 月 12 日 7
+  time      14:30:45   时 14 分 30 秒 45
+  datetime <DATETIME>
+  组合 <DATETIME>
+  拆分 <DATETIME>
+  now() <DATETIME> （含微秒，这里省掉）
+  today() <DATE>
+  星期几 <DOW>（1=周一） <DOW>
+=== 2. strftime 格式化 ===
+  %Y-%m-%d → <DATE> 标准日期
+  %Y/%m/%d %H:%M:%S      → 2026/12/07 14:30:45          常用日期时间
+  %Y年%m月%d日              → 2026年12月07日                  中文
+  %H:%M                  → 14:30                        时分
+  %I:%M %p               → 02:30 PM                     12 小时制 + 上下午
+  %a %A                  → Mon Monday                   英文星期（简/全）
+  %b %B                  → Dec December                 英文月份（简/全）
+  %j                     → 341                          一年中的第几天
+  %U / %W                → 49 / 49                      第几周（周日/周一开始）
+  %f → <TIME> 6 位
+  %%                     → %                            字面百分号
+  %s                     → 本平台不支持（ValueError）    Linux 时间戳，要用 timestamp() 代替
+  另两种写法：
+  format() → <DATETIME> 内置 format
+  f-string → <DATETIME> f-string 语法
+  {:%Y-%m-%d} → <DATE> str.format 语法
+  isoformat() → <DATETIME>
+  isoformat(timespec=...) → <DATETIME> / 2026-12-07T14:30
+  date.isoformat() → <DATE>
+=== 3. strptime 解析与常见错误 ===
+  "<DATE> " + %Y-%m-%d → <DATETIME>
+  "2026/12/07 14:30:45 " + %Y/%m/%d %H:%M:%S → <DATETIME>
+  "07-12-2026 " + %d-%m-%Y → <DATETIME>
+  "Dec 7 2026 " + %b %d %Y → <DATETIME>
+  "<DATETIME> " + %Y-%m-%dT%H:%M:%S → <DATETIME>
+  常见失败：
+    "<DATE>" → time data '<DATE>' does not match format '%Y-%m-%d'
+    "<DATE>" → day is out of range for month
+    "2026/12/07" → time data '2026/12/07' does not match format '%Y-%m-%d'
+  fromisoformat("<DATE>") → <DATETIME>
+  fromisoformat("<DATETIME>") → <DATETIME>
+=== 4. timedelta 时间运算 ===
+  <DATE> → <DATE>
+    相差          340 days, 0:00:00 （days + seconds + 微秒）
+    delta.days    340
+    总秒数         29376000.0
+  基准 <DATETIME>
+    +1 天 <DATETIME>
+    -7 天 <DATETIME>
+    +90 分钟 <DATETIME>
+    +1.5 小时 <DATETIME>
+    +999 天 <DATETIME>
+  timedelta 运算：
+     2:30:00 + 0:45:00 = 3:15:00
+     2:30:00 * 3 = 7:30:00
+     2:30:00 / 2 = 1:15:00
+     2:30:00 / 0:45:00 = <FLOAT>
+  9000 秒 = 2 时 30 分 0 秒
+=== 5. 时间戳互转 ===
+  UTC 时间 <DATETIME>
+    timestamp()    1796625000.0
+    还原 <DATETIME> 一致: True
+    本地时区还原 <DATETIME>
+    UTC+8 还原 <DATETIME>
+  naive 的 timestamp() 1796596200.0 ← 按本机时区解释，跨机器结果不同！
+  差值                 -28800.0 秒 = 时区偏移
+=== 6. naive 与 aware ===
+  naive <DATETIME> tzinfo= None
+  aware <DATETIME> tzinfo= UTC+08:00
+  naive == aware ? False ← 返回 False 而不是抛错，很容易被骗
+  → 注意：== 在两者不可比时静默返回 False（Python 规定），
+    但 < 比较会抛 TypeError： can't compare offset-naive and offset-aware
+  replace 补时区后 <DATETIME> == aware ? True
+  UTC+8 12:00 → 东京 13:00 （+1 小时）
+  UTC+8 12:00 → UTC  04:00 （-8 小时）
+  同一时刻的不同表示，绝对时间不变： True
+  utcnow() 已废弃（返回 naive），改用 now(timezone.utc)：
+     <DATETIME>
+=== 7. 月末与跨月 ===
+  各月最后一天（2026）：
+     1月:31   2月:28   3月:31   4月:30   5月:31   6月:30
+     7月:31   8月:31   9月:30  10月:31  11月:30  12月:31
+    <DATE> + 1 个月 = <DATE>
+    <DATE> + 1 个月 = <DATE>
+    <DATE> + 1 个月 = <DATE>
+=== 8. 工作日计算 ===
+  <CN-DATE>是 周二
+    往后第 1 个工作日：<DATE>（周三）
+    往后第 2 个工作日：<DATE>（周四）
+    往后第 3 个工作日：<DATE>（周五）
+  <DATE> → <DATE> 共 30 天，其中工作日 23 天
+=== 9. 年龄与时长 ===
+  出生日期        今天          周岁
+    <DATE> <DATE> 35
+    <DATE> <DATE> 36
+    <DATE> <DATE> 25
+    <DATE> <DATE> 26
+  从 <DATETIME> 到 <DATETIME>
+    共 13149 天 = 36.001 年
+    共 1,136,093,400 秒
+=== 10. 解析中文时长 ===
+    "1小时30分      " → 1:30:00
+    "2h          " → 2:00:00
+    "45分钟        " → 0:45:00
+    "<TIME>s " → 0:01:30
+    "1时20分30秒    " → 1:20:30
+    "<DURATION> " → 1:30:15

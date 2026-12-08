@@ -1,0 +1,10 @@
+[调用] add(args=(1, 2), kwargs={})
+[返回] 3
+3
+函数名仍是: add
+文档字符串仍是: 两数相加。
+slow_sum 耗时 <TIME>
+结果: 499999500000
+不用 wraps: wrapper | 文档: None
+用 wraps  : add | 文档: 两数相加。
+**HELLO**

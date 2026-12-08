@@ -1,0 +1,71 @@
+=== 目录树 ===
+demo/
+├── data/
+│   ├── sub/
+│   │   └── c.csv
+│   ├── a.csv
+│   └── b.csv
+├── img/
+│   ├── big.png
+│   └── logo.png
+├── <TMPNAME>.py
+├── main.py
+├── README.md
+└── utils.py
+=== 目录树（限深 2，.git 与 __pycache__ 已被跳过）===
+demo/
+├── data/
+│   ├── sub/
+│   ├── a.csv
+│   └── b.csv
+├── img/
+│   ├── big.png
+│   └── logo.png
+├── <TMPNAME>.py
+├── main.py
+├── README.md
+└── utils.py
+=== 全部文件（含隐藏目录）===
+  共 11 个文件
+  <TMPNAME>.py 8 B
+  main.py                          8 B
+  README.md                        6 B
+  utils.py                         4 B
+  .git/config                      6 B
+  data/a.csv                       8 B
+  data/b.csv                       8 B
+  data/sub/c.csv                   8 B
+  img/big.png                      4 B
+  img/logo.png                     4 B
+  __pycache__/x.pyc                3 B
+=== 跳过常见目录后 ===
+  共 9 个文件，跳过 .git 与 __pycache__
+=== 只找 .py 文件 ===
+  <TMPNAME>.py (8 B)
+  main.py (8 B)
+  utils.py (4 B)
+=== 限制深度为 1（只看顶层）===
+  <TMPNAME>.py
+  main.py
+  README.md
+  utils.py
+  data/a.csv
+  data/b.csv
+  img/big.png
+  img/logo.png
+=== 按后缀统计 ===
+  .csv          3 个，共 24 B
+  .py           3 个，共 20 B
+  .png          2 个，共 8 B
+  .md           1 个，共 6 B
+=== 内容重复的文件 ===
+  8 B 重复: ['<TMPNAME>.py', 'main.py']
+  4 B      重复: ['big.png', 'logo.png']
+=== 人类可读大小换算 ===
+             0 -> 0 B
+             1 -> 1 B
+          1023 -> 1023 B
+          1024 -> 1.0 KB
+          1536 -> 1.5 KB
+       1048576 -> <DISK>
+    5368709120 -> <DISK>

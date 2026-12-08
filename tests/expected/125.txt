@@ -1,0 +1,14 @@
+25°C, 100.00°C, 26.85°C
+当前单位: C
+100 是否合法: True
+-500 是否合法: False
+子类调用类方法返回的类型: Fahrenheit
+子类调用 describe_unit: 当前单位: F (自动指向子类)
+父类调用 describe_unit: 当前单位: C
+两次创建是同一对象: True
+实例调用实例方法: instance
+类调用类方法: class -> Demo
+实例调用类方法: class -> Demo
+类调用静态方法: static
+实例调用静态方法: static
+取出后直接调用: static

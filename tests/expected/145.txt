@@ -1,0 +1,34 @@
+=== 最长公共子序列 ===
+  'ABCBDAB'  与 'BDCABA'   -> 长度 4，一个解 'BCBA'
+  'abcde'    与 'ace'      -> 长度 3，一个解 'ace'
+  'abc'      与 'def'      -> 长度 0，一个解 ''
+  ''         与 'abc'      -> 长度 0，一个解 ''
+dp 表（*_* 里 ABCBDAB × BDCABA）:
+      _  B  D  C  A  B  A
+_   0  0  0  0  0  0  0
+A   0  0  0  0  1  1  1
+B   0  1  1  1  1  2  2
+C   0  1  1  2  2  2  2
+B   0  1  1  2  2  3  3
+D   0  1  2  2  2  3  3
+A   0  1  2  2  3  3  4
+B   0  1  2  2  3  4  4
+=== 编辑距离 ===
+  'kitten'     -> 'sitting'    距离 3
+    操作: 替换 k->s | 替换 e->i | 插入 g
+  'horse'      -> 'ros'        距离 3
+    操作: 替换 h->r | 删除 r | 删除 e
+  'intention'  -> 'execution'  距离 5
+    操作: 替换 i->e | 替换 n->x | 替换 t->e | 替换 e->c | 替换 n->u
+  ''           -> 'abc'        距离 3
+    操作: 插入 a | 插入 b | 插入 c
+=== 最长回文子序列 ===
+  'bbbab'  -> 4
+  'cbbd'   -> 2
+  'a'      -> 1
+  'abcba'  -> 5
+性质检查:
+  LCS(a,b) == LCS(b,a)      : True
+  LCS(a,a) == len(a)        : True
+  LCS(a,"") == 0            : True
+  LCS 长度 <= min(len)      : True

@@ -1,0 +1,13 @@
+6
+13
+12
+按位置传参会报错: kw_only() takes 0 positional arguments but 2 were given
+a,b       = 1 2
+args      = (3, 4, 5)
+sep       = |
+kwargs    = {'extra': 9}
++=====+
+|     |
+|     |
++=====+
+(a, b, /, *args, sep='-', **kwargs)

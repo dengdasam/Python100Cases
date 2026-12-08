@@ -1,0 +1,67 @@
+=== 完整 URL 拆解 ===
+  原 URL:
+    https://user:pass@shop.example.com:8443/search/items?q=python+教程&page=2&tags=a&tags=b&sort=-price#results
+  scheme    : https
+  netloc    : user:pass@shop.example.com:8443
+  username  : user
+  password  : pass
+  hostname  : shop.example.com
+  port      : 8443
+  path      : /search/items
+  query     : q=python+教程&page=2&tags=a&tags=b&sort=-price
+  fragment  : results
+=== 查询参数转字典 ===
+  原始 query: q=python+教程&page=2&tags=a&tags=b&sort=-price
+  parse_qs  : {'q': ['python 教程'], 'page': ['2'], 'tags': ['a', 'b'], 'sort': ['-price']} <- 值是列表，因为同名参数可以出现多次
+  parse_qsl : [('q', 'python 教程'), ('page', '2'), ('tags', 'a'), ('tags', 'b'), ('sort', '-price')] <- 保留顺序，适合需要顺序的场景
+  tags 的所有值: ['a', 'b']
+=== 构造查询串 ===
+  urlencode 默认: q=python+%E6%95%99%E7%A8%8B&page=2&tags=%5B%27a%27%2C+%27b%27%5D&sort=-price
+  需要 doseq=True 才能展开列表: q=python+%E6%95%99%E7%A8%8B&page=2&tags=a&tags=b&sort=-price
+  用 quote_via=quote: q=python%20%E6%95%99%E7%A8%8B&page=2&tags=a&tags=b&sort=-price
+=== 编码差异（重点）===
+  原文            : python 教程 & more
+  quote           : python%20%E6%95%99%E7%A8%8B%20%26%20more
+  quote(safe="")  : python%20%E6%95%99%E7%A8%8B%20%26%20more
+  quote_plus      : python+%E6%95%99%E7%A8%8B+%26+more       <- 空格变 +
+  unquote         : python 教程 & more
+  unquote_plus    : python 教程 & more
+  关键差异：
+   quote 把空格编成 %20，quote_plus 编成 +
+   unquote 不会把 + 还原成空格，unquote_plus 会
+   所以 form 表单要用 quote_plus/unquote_plus 成对使用
+=== 不对称的坑 ===
+  原文 'a+b c'
+  unquote('a+b c')      = 'a+b c'   <- + 仍是 +
+  unquote_plus('a+b c') = 'a b c'  <- + 变成空格
+=== 中文参数往返 ===
+  编码: keyword=%E5%AE%81%E6%B3%A2+%E5%A4%A9%E6%B0%94&city=%E6%B5%99%E6%B1%9F%E7%9C%81%E5%AE%81%E6%B3%A2%E5%B8%82
+  解码: {'city': '浙江省宁波市', 'keyword': '宁波 天气'}
+=== urljoin：相对链接转绝对 ===
+  setup.html                 -> https://example.com/docs/guide/setup.html
+  ../api/index.html          -> https://example.com/docs/api/index.html
+  /root.html                 -> https://example.com/root.html
+  //cdn.example.com/x.js     -> https://cdn.example.com/x.js
+  https://other.com/y        -> https://other.com/y
+  ?page=2                    -> https://example.com/docs/guide/intro.html?page=2
+  #section                   -> https://example.com/docs/guide/intro.html#section
+=== 敏感信息脱敏 ===
+  原始: https://api.example.com/v1/data?token=abc123&user=42&password=x
+  脱敏: https://api.example.com/v1/data?token=%2A%2A%2A&user=42&password=%2A%2A%2A
+=== URL 规范化 ===
+  HTTP://Example.COM:80/a?b=2&a=1        -> http://example.com/a?a=1&b=2
+  https://example.com:443/path           -> https://example.com/path
+  https://Example.com/a/../b             -> https://example.com/a/../b
+  注意：/a/../b 不会被解析化简，需要 posixpath.normpath 处理
+  用 normpath: /b
+=== urlsplit vs urlparse ===
+  urlparse : ParseResult(scheme='https', netloc='example.com', path='/path', params='params', query='q=1', fragment='f')
+  注意 urlparse 有 params（分号后的部分），urlsplit 没有:
+  urlsplit : SplitResult(scheme='https', netloc='example.com', path='/path;params', query='q=1', fragment='f')
+=== 提取域名与路径组件 ===
+  hostname: sub.example.co.uk
+  netloc  : sub.example.co.uk
+  path    : /a/b/c.html
+  文件名  : c.html
+  目录    : /a/b
+  顶级域猜测: co.uk

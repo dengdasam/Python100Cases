@@ -1,0 +1,19 @@
+  分支: else（没有异常才执行）
+  分支: finally（无论成功失败都执行）
+4/2 = 2.0
+  分支: except（除零）
+  分支: finally（无论成功失败都执行）
+1/0 = None
+  分支: except（类型错误: unsupported operand type(s) for /: 'int' and 'str'）
+  分支: finally（无论成功失败都执行）
+1/'a' = None
+42
+解析失败: ValueError
+解析失败: TypeError
+30 校验通过
+-1 校验失败 -> age: 范围应在 0~150 (字段=age)
+'abc' 校验失败 -> age: 必须是整数 (字段=age)
+用基类 AppError 捕获所有业务异常
+外层异常: 配置项必须是数字
+原因: ValueError invalid literal for int() with base 10: 'abc'
+404 资源不存在 | 字符串形式: [404] 资源不存在

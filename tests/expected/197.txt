@@ -1,0 +1,96 @@
+=== 1. TypedDict 字典类型 ===
+  TypedDict 实例       {'rating': 9.0, 'title': '让子弹飞', 'year': 2010}
+  本质还是 dict <class 'dict'> True
+  可以正常按键访问      让子弹飞 2010
+  类型注解能被读出来：
+    title    str
+    year     int
+    rating   float
+  total=False 全部可选： {'director': <class 'str'>, 'duration': <class 'int'>}
+  继承 + total=False  ： ['title', 'year', 'rating']
+  运行时不做校验（这是关键）：
+    故意写错类型也能跑： {'title': 123, 'year': 'not a year'}
+    → 只有 mypy 这类静态检查器才会报错
+  __required_keys__ / __optional_keys__（3.9+）：
+    Movie  required: frozenset({'rating', 'title', 'year'})
+    MovieFull required: frozenset({'title'})  optional: frozenset({'rating', 'year'})
+=== 2. Protocol 结构化子类型 ===
+  render_all         ['○', '□']
+  没有继承关系 (<class '__main__.Circle'>, <class 'object'>)
+  <TMPNAME> 让 isinstance 生效：
+    Circle       isinstance Drawable → True
+    Square       isinstance Drawable → True
+    NotDrawable  isinstance Drawable → False
+  注意：<TMPNAME> 只检查方法名是否存在，不检查签名！
+  Protocol vs ABC：
+    Protocol  结构化：实现方法即可，不需要显式继承
+    ABC       名义化：必须继承并实现抽象方法
+    Protocol 更适合给第三方库的类型做适配
+=== 3. Literal 限定取值 ===
+  Literal 限定取值：
+    打开模式 r
+    打开模式 w
+    传入 "z" 触发断言 → Literal 的运行时保护要自己写
+  get_args 取出所有允许值：
+    Mode   args = ('r', 'w', 'a', 'x')
+    Level  args = (1, 2, 3)
+    Mode   origin = typing.Literal
+  实用：用 get_args 自动生成校验白名单
+    "r" 合法？True
+    "z" 合法？False
+=== 4. Generic 泛型 ===
+  Stack[int]         Stack([1, 2, 3])  len= 3
+  pop                3  剩余 Stack([1, 2])
+  Stack[str]         Stack(['a'])
+  <TMPNAME> 10 None
+  pairs_of           ('k', 1)
+  Stack[int] is Stack[str] ? False （两个别名对象不相等）
+  但它们的 __origin__ 是同一个类： True
+  → 泛型参数只在静态检查时存在，运行时被擦除（type erasure）；
+    Stack[int]() 和 Stack[str]() 建出来的实例其实是同一个类
+  实例类型相同： True Stack
+  取回类型参数 <TMPNAME> / __args__： <class '__main__.Stack'> (<class 'int'>,)
+=== 5. Callable 与 ParamSpec ===
+  Callable[[int,int],int]
+    apply(add, 2, 3)   5
+    apply(max, 2, 3)   3
+  → 只约束“可调用 + 参数个数 + 返回类型”，不约束具体函数
+  ParamSpec 能保留参数名与默认值信息（3.10+）：
+    [log] 调用 add3
+    add3(1, 2) = 3
+    [log] 调用 add3
+    add3(1, 2, 3) = 6
+    ParamSpec 让 wrapper 保持原函数的完整签名
+=== 6. Annotated 附加元数据 ===
+  Annotated[int, "must be > 0"]
+    create_user("张三", 28) = {'age': 28, 'name': '张三'}
+  读取元数据：
+    name     基础类型 str   元数据 ('length <= 5',)
+    age      基础类型 int   元数据 ('must be > 0', {'min': 1})
+  自己做运行时校验：
+    正常         ✓ 通过
+    负数年龄       ✗ age: 必须为正整数，实际 -1
+    名字过长       ✗ name: 长度不能超过 5，实际 '这是个很长的名字'
+    年龄非数字      ✗ age: 必须为正整数，实际 'x'
+  → 这就是 pydantic / FastAPI 参数校验的核心思路
+=== 7. overload 重载声明 ===
+  @overload 声明多种签名，运行时只有最后一个实现生效
+    parse(42)    = 42
+    parse("42")  = 42
+    parse(None)  = None
+    → 好处：调用处能获得精确的返回类型推断
+      例如 parse(None) 的返回类型是 None，不是 int | None
+=== 8. introspection 工具汇总 ===
+  几个 introspection 工具：
+    list[int] origin=<class 'list'> args=(<class 'int'>,)
+    dict[str, int] origin=<class 'dict'> args=(<class 'str'>, <class 'int'>)
+    Optional[int] origin=typing.Union args=(<class 'int'>, <class 'NoneType'>)
+    Literal["a","b"]       origin=typing.Literal       args=('a', 'b')
+    Callable[[int], str] origin=<class 'collections.abc.Callable'> args=([<class 'int'>], <class 'str'>)
+  PEP 604 的 X | Y（3.10+）与 Optional[X] 等价：
+    int | None          = int | None
+    Optional[int]       = typing.Optional[int]
+    两者相等？            True
+  内置泛型（3.9+）替代 typing.List/Dict：
+    ✅ list[int] / dict[str, int] / tuple[int, ...]
+    ⚠️ typing.List[int] 仍可用，但已不推荐用于新代码

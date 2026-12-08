@@ -1,0 +1,86 @@
+=== 1. seed 与可复现性 ===
+  seed(42) 生成三次： ['<FLOAT>', '<FLOAT>', '<FLOAT>']
+  再 seed(42) 三次： ['<FLOAT>', '<FLOAT>', '<FLOAT>']
+  完全一致          True
+  seed(43) 三次： ['<FLOAT>', '<FLOAT>', '<FLOAT>'] ← 换了种子全变
+  独立 Random(100) 一致: True
+  字符串种子同样可复现: 66
+=== 2. 基本随机函数 ===
+  random() <FLOAT> （[0, 1) 浮点）
+  uniform(1, 10) <FLOAT>
+  randint(1, 6)    3 （闭区间 [1, 6]）
+  randrange(1, 6)  2 （半开区间 [1, 6)）
+  randrange(0, 100, 10) 60 （步长 10）
+  getrandbits(8) <RAND> （0~255 的随机整数）
+  6 万次掷骰子分布（理想各 10000）：
+    1: 10048  ####################
+    2: 10044  ####################
+    3:  9983  ###################
+    4: 10092  ####################
+    5:  9913  ###################
+    6:  9920  ###################
+=== 3. choices 与 sample ===
+  choices 有放回（可能重复）：
+     ['b', 'a', 'd', 'a', 'd', 'c']
+  sample 无放回（不重复）：
+     ['a', 'e', 'b', 'f', 'c', 'd']
+  池子 ['a', 'b', 'c', 'd', 'e', 'f']
+  sample 取超过长度会报错：
+    Sample larger than population or is negative
+  choices 取超过长度没问题： ['c', 'b', 'd', 'a', 'd', 'f', 'd', 'd', 'a', 'd']
+  原始牌组 <RANDLIST>
+  shuffle 之后 <RANDLIST> （原对象被改）
+  原 deck 仍是 <RANDLIST> ← 我 copy 了一份才改的
+  sample 洗牌 <RANDLIST> （原对象不变）
+  直接 shuffle <RANDLIST> ← 注意变量本身已经变了
+=== 4. 加权抽样三种写法 ===
+  choices(weights=) ['C', 'C', 'C', 'C', 'C', 'C', 'B', 'C', 'C', 'C']
+  choices(cum_weights=) ['A', 'C', 'A', 'C', 'C', 'A', 'C', 'C', 'C', 'C']
+  手动实现         ['B', 'A', 'C', 'A', 'B', 'B', 'A', 'C', 'C', 'C']
+  1 万次分布（期望 10% / 20% / 70%）：
+    A:   941  9.4%
+    B:  2050  20.5%
+    C:  7009  70.1%
+=== 5. 常用模式 ===
+  随机串（random） zmlpVpxQH6EA （长度 <RAND>）
+  抽 3 人获奖       ['钱七', '周九', '李四']
+  抽 1 人           周九
+  20 人分 5 组（每组 4 人）：
+    第1组 ['学生19', '学生04', '学生02', '学生15']
+    第2组 ['学生17', '学生14', '学生06', '学生05']
+    第3组 ['学生20', '学生08', '学生10', '学生07']
+    第4组 ['学生18', '学生16', '学生03', '学生13']
+    第5组 ['学生01', '学生09', '学生11', '学生12']
+  模拟数据 (年龄, 性别, 身高):
+    (45, '男', 1.68)
+    (52, '男', 1.71)
+    (30, '女', 1.89)
+    (40, '男', 1.63)
+    (28, '女', 1.76)
+=== 6. 安全随机：secrets ===
+  secrets.token_hex(8) <HEX>
+  secrets.token_urlsafe(12) <B64>
+  secrets.randbelow(100) <RAND>
+  secrets.choice("abcde") <RAND>
+  secrets.randbits(32) <RAND>
+  6 位验证码 <RAND>
+  API Key 形式 sk_<KEY>...
+  长度 <RAND>
+  对比：random 的种子是时间，攻击者知道大致时间就能穷举；
+        secrets 用操作系统熵源（/dev/urandom），无法预测。
+=== 7. random 为什么不能用于密码 ===
+  random 是伪随机：只要拿到种子，整条序列就能算出来
+    Random(1) 的第一个数 <RAND>
+    攻击者用 Random(1) 重现 <RAND> ← 完全一致
+  → 若种子取自时间戳（秒级），可尝试的范围只有几百个
+  secrets 没有可设的种子，无法这样复现
+  secrets 实现无放回抽样（抽 6 个）：
+     <RANDLIST>
+=== 8. 概率分布函数 ===
+  gauss(mu=170, sigma=5) 10 个样本：
+    <RANDLIST>
+  1 万样本 均值 169.950 标准差 <FLOAT>（理论 170 / 5）
+  betavariate(2, 5) <RAND>
+  expovariate(1/10) <RAND>
+  triangular(1, 5, 3) <RAND>
+  注：Python 3.11+ 还有 random.binomial / normal / poisson 等

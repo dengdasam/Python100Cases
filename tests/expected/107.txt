@@ -1,0 +1,15 @@
+1.2.3
+1.2.10
+1.10.0
+2.0.0
+最大版本: Version(major=2, minor=0, patch=0)
+Color(r=255, g=0, b=0)
+可哈希: True
+可放进集合: 2
+修改会报错: FrozenInstanceError
+按优先级排序:
+  [1] 修 bug
+  [2] 开会
+  [3] 写文档
+优先级相同则视为相等: True
+Account(user='zhangsan', balance=100.0)

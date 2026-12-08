@@ -1,0 +1,15 @@
+Color.RED RED 1
+Color.GREEN
+Color.BLUE
+RED -> 1
+GREEN -> 2
+BLUE -> 3
+True
+[<Color.RED: 1>, <Color.GREEN: 2>, <Color.BLUE: 3>]
+[('PENDING', 1), ('RUNNING', 2), ('DONE', 3)]
+True
+405
+状态码 200 表示成功
+值重复会被拒绝: duplicate values found in <enum 'Bad'>: B -> A
+运行中
+拼错名字会报错: 'RUNNG'

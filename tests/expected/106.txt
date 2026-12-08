@@ -1,0 +1,8 @@
+Point(x=1, y=2)
+相等判断: True | 手写版: True
+Student(name='张三', score=90, tags=[])
+Student(name='李四', score=0, tags=['插班生'])
+b1: [1] | b2: [] (互不影响)
+面积: 12
+放大 <RATIO>: Rectangle(width=6, height=8) 面积: 48
+{'height': 4, 'width': 3}

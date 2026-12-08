@@ -1,0 +1,72 @@
+=== 1. zoneinfo 基础 ===
+  zoneinfo 是否可用: True   Python 3.13
+  上海时区对象       Asia/Shanghai   tzname= CST
+  东京时区对象       Asia/Tokyo   tzname= JST
+  构造 <DATETIME>
+  isoformat <DATETIME>
+  utcoffset          8:00:00
+  timestamp          1796625000.0
+  同一时刻在不同时区：
+    上海 <DATETIME> CST +0800
+    东京 <DATETIME> JST +0900
+    伦敦 <DATETIME> GMT +0000
+    纽约 <DATETIME> EST -0500
+=== 2. 时区互转 ===
+  基准（7 月） <DATETIME> = CST
+    → 东京 <DATETIME> 偏移 9:00:00
+    → 伦敦 <DATETIME> 偏移 1:00:00
+    → 纽约 <DATETIME> 偏移 -1 day, 20:00:00
+  基准（1 月，纽约是冬令时）
+    → 纽约 <DATETIME> 偏移 -1 day, 19:00:00
+  → 纽约 7 月 -4 小时、1 月 -5 小时，夏令时自动处理
+  北京时间 vs UTC 固定偏移，全年都是 8 小时（中国不实行夏令时）
+    1 月 12:00 上海 → UTC 04:00
+    7 月 12:00 上海 → UTC 04:00
+=== 3. 跨时区会议安排 ===
+  会议（北京时间为准） <DATETIME>
+  各地本地时间：
+    北京   12-08 09:00        工作时段
+    东京   12-08 10:00        工作时段
+    伦敦   12-08 01:00        深夜，不合适
+    纽约   12-07 20:00 （前一日）  勉强可接受
+  在北京时间当天 0:00-23:00 里寻找合适的会议时段：
+    北京时间的合适小时: [20]
+    例：北京 20:00 → 各地
+      北京   20:00
+      东京   21:00
+      伦敦   12:00
+      纽约   07:00
+=== 4. 夏令时陷阱 ===
+  春季跳快（America/New_York 2026-03-08）
+    构造 02:30 <DATETIME>
+    它的 UTC 偏移         -1 day, 19:00:00 （仍按冬令时 -05:00 解释）
+    转成 UTC 再转回 <DATETIME>
+    → 输入 02:30，回来变成 03:30：这个钟点在当天根本不存在，
+      落进“弹簧缝”里，签到/定时任务要特别小心
+  秋季调回（America/New_York 2026-11-01）
+    fold=0 <DATETIME> UTC 偏移 -1 day, 20:00:00 → UTC 05:30
+    fold=1 <DATETIME> UTC 偏移 -1 day, 19:00:00 → UTC 06:30
+    → 同一钟点出现两次，fold 区分“第一次”和“第二次”
+  中国： <DATETIME> / <DATETIME> （全年固定 +08:00）
+=== 5. 常见错误写法 ===
+   1) 用 replace(tzinfo=...) 做时区转换是错的
+      UTC 时间 <DATETIME>
+      replace（错） <DATETIME> timestamp 1796594400
+      astimezone（对） <DATETIME> timestamp 1796623200
+      → replace 只改标签不改实际时刻，时间“瞬移”了 8 小时
+   2) 用 pytz 的老习惯 localize() 在 zoneinfo 上不存在
+      zoneinfo 直接 datetime(..., tzinfo=ZoneInfo(...)) 就行
+      pytz 的 localize 反而会因为 tzinfo 共享状态出 bug
+   3) 时区名不要自己拼偏移字符串
+      ✅ "Asia/Shanghai"  ❌ "UTC+8"（IANA 里没有 UTC+8 这个名字）
+      ✅ 固定偏移用 timezone(timedelta(hours=8))
+   4) ZoneInfo 对象可缓存复用，创建有开销
+      ZoneInfo 是 hashable 的，可作 dict 键: True
+=== 6. 可用时区列表 ===
+  可用时区总数 598
+  前 5 个   ['Africa/Abidjan', 'Africa/Accra', 'Africa/Addis_Ababa', 'Africa/Algiers', 'Africa/Asmara']
+  中国相关   ['Asia/Hong_Kong', 'Asia/Macau', 'Asia/Shanghai', 'Asia/Taipei', 'Asia/Urumqi']
+  常见时区   ['UTC', 'Asia/Shanghai', 'Asia/Tokyo', 'Europe/London', 'America/New_York', 'America/Los_Angeles', 'Australia/Sydney']
+  提示：中国大陆统一使用 Asia/Shanghai（+08:00）；
+        Asia/Urumqi 在 IANA 库里指 +06:00，仅作技术条目存在，
+        业务代码请一律使用 Asia/Shanghai。

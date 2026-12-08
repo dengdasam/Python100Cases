@@ -1,0 +1,111 @@
+=== 1. copy / copy2 / copyfile 的区别 ===
+  源文件 src.txt mtime= <EPOCH> size= 12
+  copyfile mtime= <EPOCH> （变成当前时间了）
+  copy mtime= <EPOCH> mode= 666
+  copy2 mtime= <EPOCH> ← 保留了原时间戳
+  copyfileobj  content= hello shutil
+  samefile(src, a) False
+  copy 到自己会抛 SameFileError ✓
+  选择建议：
+    备份/迁移 → copy2（保留时间）
+    临时中间文件 → copyfile（最快）
+    需要保留权限位 → copy
+=== 2. copytree 与过滤 ===
+  源目录：
+      D build
+      F build/output.bin
+      F README.md
+      D src
+      D src/lib
+      F src/lib/util.py
+      F src/main.py
+      D tests
+      F tests/test_a.py
+  copytree 之后（无过滤）：
+      D build
+      F build/output.bin
+      F README.md
+      D src
+      D src/lib
+      F src/lib/util.py
+      F src/main.py
+      D tests
+      F tests/test_a.py
+  ignore_patterns("build", "*.bin") 之后：
+      F README.md
+      D src
+      D src/lib
+      F src/lib/util.py
+      F src/main.py
+      D tests
+      F tests/test_a.py
+  只留 .py 文件（目录结构会保留，哪怕里面空了）：
+      D build
+      D src
+      D src/lib
+      F src/lib/util.py
+      F src/main.py
+      D tests
+      F tests/test_a.py
+    ↑ build 目录还在，只是里面没有文件 —— ignore 只过滤条目，
+      不会因为目录变空就跳过它
+  目标已存在会抛 FileExistsError ✓
+  加 dirs_exist_ok=True 后可合并复制 ✓
+=== 3. rename 与 move ===
+  rename 后 ['b.txt']
+  move 之后 ['sub']  sub 内: ['c.txt']
+  移动目录后 ['sub2']
+  move 覆盖同名文件后 y 的内容 = 'new' （被覆盖，x 消失）
+  注意：shutil.move 在同盘时等价于 os.rename，跨盘时是复制后删除
+        跨盘复制不会保留所有元数据，需要保留就用 copy2 + unlink
+=== 4. rmtree 与安全护栏 ===
+  删除前条目数 6
+  删除后存在？ False
+  安全要点：
+    1. rmtree 不可恢复，先确认路径
+    2. 拒绝空串/根目录/家目录这类危险路径
+    3. 想“移到回收站”用 send2trash 第三方库
+  带护栏的 safe_rmtree：
+     已删除 <TMPPATH>
+     拒绝删除根目录本身：<TMPPATH>
+     拒绝：D:\tmp 不在 <TMPPATH> 之内
+     不存在：<TMPPATH>
+  Windows 上删除只读文件会失败，需要 onerror 回调先改权限：
+    shutil.rmtree(p, onexc=handler)  # 3.12+ 用 onexc 替代 onerror
+=== 5. disk_usage 磁盘空间 ===
+  当前目录所在磁盘：
+    总容量 <DISK>
+    已使用 <DISK> (69.4%)
+    可用 <DISK>
+    [###########################.............]
+  能否容纳 <DISK> 的复制任务：True
+  → 复制大文件前先 disk_usage 检查，避免中途失败留下半个文件
+=== 6. 打包与解包 ===
+  make_archive(zip ) → pack_zip.zip <BYTES> 字节
+  make_archive(gztar ) → pack_gztar.tar.gz <BYTES> 字节
+  make_archive(tar ) → pack_tar.tar <BYTES> 字节
+  <TMPNAME> 解出：
+    F f0.txt
+    F f1.txt
+    F f2.txt
+    D sub
+    F sub/deep.txt
+  自定义 zip 条目： ['f0.txt', 'f1.txt', 'f2.txt', 'sub/deep.txt']
+  压缩后大小 <BYTES> 字节
+  安全提醒：解压外部 zip 前要防 Zip Slip（../ 逃逸），
+            详见 174.py 的 <TMPNAME> 实现
+=== 7. which 查找可执行文件 ===
+  which(python      ) → C:\Users\66478\.workbuddy\binaries\python\versions\3.13.12\python.EXE
+  which(git         ) → D:\APP\Workbuddy\versions\5.12.3\resources\vendor\PortableGit\mingw64\bin\git.EXE
+  which(notexist_xyz) → None
+  which(cmd         ) → C:\WINDOWS\system32\cmd.EXE
+  which(bash        ) → D:\APP\Workbuddy\versions\5.12.3\resources\vendor\PortableGit\usr\bin\bash.EXE
+  which 用于检查命令行工具是否可用，返回 None 表示没找到
+  Python 解释器绝对路径： C:\Users\66478\.workbuddy\binaries\python\versions\3.13.12\python.EXE
+  跨平台查找多个候选：
+    第一个可用的 python3 → C:\Users\66478\.workbuddy\binaries\python\versions\3.13.12\python3.EXE
+=== 8. 综合：目录同步 ===
+  同步完成：复制 2 个，跳过 0 个
+  dst 内容： ['b.txt', 'keep/a.txt', 'old.txt']
+  再次同步：复制 1 个，跳过 1 个
+  dst/b.txt 内容 = bbb-updated

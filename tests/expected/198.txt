@@ -1,0 +1,104 @@
+=== 1. 格式符与基础打包 ===
+  符   含义               大小   范围
+  b <BYTES> 字节有符号 1 -128 ~ 127
+  B <BYTES> 字节无符号 1 0 ~ 255
+  h <BYTES> 字节有符号 2 -32768 ~ 32767
+  H <BYTES> 字节无符号 2 0 ~ 65535
+  i <BYTES> 字节有符号 4 -2147483648 ~ 2147483647
+  I <BYTES> 字节无符号 4 0 ~ 4294967295
+  q <BYTES> 字节有符号 8 -9223372036854775808 ~ 9223372036854775807
+  Q <BYTES> 字节无符号 8 0 ~ 18446744073709551615
+  浮点：
+    f 单精度 float32 <BYTES> 字节
+    d 双精度 float64 <BYTES> 字节
+  pack("<i", 12345) = b'90\x00\x00' → hex 39300000
+  unpack          = (12345,)
+  pack("<i2sH", 1000, b"ab", 65535) = b'\xe8\x03\x00\x00ab\xff\xff'  长度 8
+  unpack 回来     = (1000, b'ab', 65535)
+  打包 256 到 <BYTES> 字节无符号 → 'B' format requires 0 <= number <= 255
+=== 2. 字节序 ===
+  值 0xADDR
+  小端 <I   78563412 ← 低位字节在前
+  大端 >I   12345678 ← 高位字节在前（网络序）
+  网络序 !I 12345678 （与 > 相同）
+  本机序 =I 78563412 （依赖运行平台）
+  不写前缀 @ 78563412 （默认 = 本机序，且有对齐）
+  原始字节 12345678
+    按小端读 2018915346 = 0xADDR
+    按大端读 305419896 = 0xADDR
+  → 解析二进制文件前必须先确认它的字节序约定
+=== 3. 对齐与 calcsize ===
+  calcsize 对比（i c i → 两处可能填充）：
+    @ici   calcsize = 12
+    <ici   calcsize = 9
+    >ici   calcsize = 9
+    =ici   calcsize = 9
+    !ici   calcsize = 9
+  结论：
+    @  本机序 + 本机对齐 → 会插入 padding（默认就是这个！）
+    =  本机序，但紧凑排列，不加 padding
+    < 小端紧凑；> 大端紧凑；! 网络序（等同 >）
+  → 解析固定格式的二进制协议时，一律用 < 或 > 显式指定字节序
+  实际打包对比：
+    @ici 长度 12 hex 010000007800000002000000 ← 3 个字节的填充
+    <ici 长度 9 hex 010000007802000000 ← 紧凑
+=== 4. 定长与变长字符串 ===
+  定长字符串 <TIME>s b'hello'
+  unpack 回来     (b'hello',)
+  <TIME>s 存 "abc" b'abc\x00\x00\x00\x00\x00\x00\x00' （自动补 \x00）
+  unpack 得到     b'abc\x00\x00\x00\x00\x00\x00\x00'  长度 10
+  需要 strip 掉   b'abc'
+  变长字符串包    b'\x0c\x00\xe4\xbd\xa0\xe5\xa5\xbd\xe4\xb8\x96\xe7\x95\x8c'  长度 14
+  解出            你好世界  剩余 b''
+  → 这是绝大多数二进制协议/TLV 格式的基本做法
+=== 5. 解析真实文件头 ===
+  构造的 BMP 头，共 <BYTES> 字节
+    魔数    BM
+    文件大小 <BYTES> 字节
+    像素偏移 54
+    宽 2  高 2  位深 24
+  常见格式的魔数（读文件前 <BYTES> 字节就能判断类型）：
+    89504e470d0a1a0a     PNG
+    ffd8ff               JPEG
+    474946383961         GIF
+    424d                 BMP
+    504b0304             ZIP / docx / xlsx / jar
+    1f8b                 gzip
+    25504446             PDF
+    7f454c46             ELF 可执行文件
+    4d5a                 Windows PE 可执行文件
+    53514c69746520666f726d6174203300 SQLite 数据库
+  实际写入文件并检测 → BMP
+=== 6. 自定义二进制协议 ===
+  协议帧结构：魔数2B | 版本1B | 类型1B | 长度2B | 序号4B | 载荷 | CRC4B
+  发出的帧 hex: cafe01010500e903000068656c6c6f70a46b49 （<BYTES> 字节）
+  解析结果     {'payload': b'hello', 'seq': 1001, 'type': 1, 'ver': 1}
+  中文载荷帧   cafe01020600ea030000e4bda0e5a5bd57916025
+  解析并解码   你好
+  异常处理演示：
+    魔数被改       → ValueError: 魔数不匹配：b'\x00\x00'
+    CRC 被改     → ValueError: CRC 校验失败 计算值 0xADDR 与帧内 0xADDR 不符
+    帧被截断 → ValueError: 帧太短：<BYTES> 字节，至少需要 14
+    载荷变短 → ValueError: 帧长度不足：声明载荷 <BYTES> 字节 + CRC <BYTES> 字节，实际只有 <BYTES> 字节
+=== 7. int.from_bytes 对照 ===
+  raw = 01000000
+  struct.unpack("<I")   1
+  int.from_bytes(小端)  1
+  int.from_bytes(大端)  16777216
+  int.to_bytes(5, 4, "little") 05000000
+  何时用哪个：
+    struct   —— 混合类型、有字符串、有浮点、需要一次解析多个字段
+    int.from_bytes —— 只有一个大整数（如哈希、ID、位图）
+    bytes.hex() —— 只想看十六进制，不需要转数字
+  位标志 0x2A = 2a
+    bit 0 = 0    bit 1 = 1    bit 2 = 0    bit 3 = 1    bit 4 = 0    bit 5 = 1    bit 6 = 0    bit 7 = 0
+  → 单个字节读位直接用索引 + 移位，比 struct 更直观
+=== 8. 性能对比 ===
+  构造 100000 条记录共 <BYTES> 字节（每记录 <BYTES> 字节）
+    struct.unpack_from <TIME>
+    手工切片+from_bytes <TIME>
+    结果一致            True
+  → struct 快约 <RATIO>，且代码短得多
+    memoryview 版本 <TIME>
+    与首版结果一致        True
+→ <MV-CONCLUSION>

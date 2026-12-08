@@ -6,10 +6,11 @@
 交互式示例统一带 `--demo` 参数运行（使用脚本内置的示例输入）。
 
 用法:
-    python run_all.py              # 全部跑一遍
-    python run_all.py 001 072 100  # 只跑指定编号
-    python run_all.py --timeout 10 # 调整单个示例超时（秒，默认 6）
-    python run_all.py --report    # 结果另存为 report.json
+    python run_all.py               # 全部跑一遍
+    python run_all.py 001 072 200   # 只跑指定编号
+    python run_all.py --range 101 150  # 只跑某个区间
+    python run_all.py --timeout 10  # 调整单个示例超时（秒，默认 6）
+    python run_all.py --report      # 结果另存为 report.json
 """
 import argparse
 import json
@@ -21,8 +22,10 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXAMPLES_DIR = os.path.join(HERE, '100examples')
 
+TOTAL_CASES = 200
+
 # 需要图形界面的示例：无 tkinter 时会被脚本自身识别并跳过
-GUI_CASES = {'056', '057', '058', '059', '063', '064', '065'}
+GUI_CASES = {'056', '057', '058', '059', '063', '064', '065', '098'}
 
 
 def run_one(num, timeout):
@@ -52,14 +55,21 @@ def run_one(num, timeout):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='批量校验 Python 100 例')
+    parser = argparse.ArgumentParser(description=f'批量校验 Python {TOTAL_CASES} 例')
     parser.add_argument('cases', nargs='*', help='只运行指定编号，如 001 072')
+    parser.add_argument('--range', nargs=2, type=int, metavar=('START', 'END'),
+                        help='只运行某个编号区间，如 --range 101 150')
     parser.add_argument('--timeout', type=float, default=6.0, help='单个示例超时秒数')
     parser.add_argument('--report', action='store_true', help='输出 report.json')
     args = parser.parse_args()
 
-    numbers = args.cases or [f'{i:03d}' for i in range(1, 101)]
-    numbers = [n.zfill(3) for n in numbers]
+    if args.cases:
+        numbers = [n.zfill(3) for n in args.cases]
+    elif args.range:
+        start, end = args.range
+        numbers = [f'{i:03d}' for i in range(start, end + 1)]
+    else:
+        numbers = [f'{i:03d}' for i in range(1, TOTAL_CASES + 1)]
 
     rows = [run_one(n, args.timeout) for n in numbers]
 

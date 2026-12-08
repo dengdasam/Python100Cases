@@ -19,9 +19,7 @@
 193
 197
 199
-
 Simplify the code with "else"
-
 101
 103
 107

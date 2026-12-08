@@ -1,0 +1,51 @@
+=== 1. 普通 dict 已经保序（3.7+）===
+  dict 插入顺序: ['c', 'a', 'b']
+  所以 OrderedDict 用于「保序」已无必要
+=== 2. OrderedDict 仍独有的能力 ===
+  初始: [('a', 1), ('b', 2), ('c', 3)]
+  move_to_end("a"): [('b', 2), ('c', 3), ('a', 1)]
+  move_to_end("c", last=False): [('c', 3), ('b', 2), ('a', 1)]
+  popitem(last=False): ('c', 3)  剩下 ['b', 'a']
+=== 3. 顺序敏感的比较 ===
+  OrderedDict 顺序不同 -> 相等? False <- 顺序不同就不相等
+  普通 dict 顺序不同 -> 相等? True <- 普通 dict 不看顺序
+=== 4. LRU 缓存实现 ===
+  put('a',1)  当前 keys=['a']
+  put('b',2)  当前 keys=['a', 'b']
+  put('c',3)  当前 keys=['a', 'b', 'c']
+  get('a') = 1  当前 keys=['b', 'c', 'a']
+  put('d',4)  当前 keys=['c', 'a', 'd']  淘汰 ('b', 2)
+  get('b') = None  当前 keys=['c', 'a', 'd']
+  get('c') = 3  当前 keys=['a', 'd', 'c']
+  put('e',5)  当前 keys=['d', 'c', 'e']  淘汰 ('a', 1)
+  命中 2 次，未命中 1 次，命中率 67%
+=== 5. deque 的 O(1) 双端操作 ===
+  操作后: [1, 2, 3, 4, 5]
+  popleft: 1  pop: 5  剩 [2, 3, 4]
+  extendleft([0,-1]): [-1, 0, 2, 3, 4] <- 变成 -1,0 顺序
+  rotate(1): [4, -1, 0, 2, 3]  rotate(-1): [-1, 0, 2, 3, 4]
+=== 6. maxlen：自动丢弃旧数据 ===
+  append(1) -> [1]
+  append(2) -> [1, 2]
+  append(3) -> [1, 2, 3]
+  append(4) -> [2, 3, 4]
+  append(5) -> [3, 4, 5]
+  append(6) -> [4, 5, 6]
+  典型用途：保留最近 N 条日志 / 最近 N 次请求时间
+=== 7. 性能对比：list.pop(0) vs deque.popleft() ===
+  list.pop(0) 全部弹空 50000 次: <TIME>
+  deque.popleft() 全部弹空 50000 次: <TIME>
+  deque 快约 <RATIO>
+=== 8. 滑动窗口最大值 ===
+  数组: [1, 3, -1, -3, 5, 3, 6, 7]
+  k=3 的窗口最大值: [3, 3, 5, 5, 6, 7]
+=== 9. 回文检查 ===
+  'A man, a plan, a canal: Panama'         -> True
+  'race a car'                             -> False
+  '上海自来水来自海上'                              -> True
+=== 10. deque 的其他用法 ===
+  从字符串构造: ['a', 'b', 'c']
+  index / count: 1 1
+  insert(1,"X"): ['a', 'X', 'b', 'c'] <- insert 是 O(n)，别频繁用
+  remove("X"): ['a', 'b', 'c']
+  clear: []

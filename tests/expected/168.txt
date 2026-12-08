@@ -1,0 +1,38 @@
+=== 用户表单校验 ===
+  --- 正常数据 ---
+    [通过]
+  --- 多个错误同时出现 ---
+    [失败] 8 处问题:
+      name           姓名必填                         当前值=''
+      name           姓名长度需在 2~20 之间               当前值=''
+      age            年龄必须是整数                      当前值='二十八'
+      age            年龄需在 18~120 之间               当前值='二十八'
+      email          邮箱格式不正确                      当前值='zhang@'
+      role           角色必须是 admin/editor/viewer    当前值='guest'
+      birthday       生日格式需为 YYYY-MM-DD            当前值='1998/05/20'
+      confirm_email  两次邮箱不一致                      当前值='other@example.com'
+  --- admin 缺手机号（条件校验触发） ---
+    [失败] 1 处问题:
+      phone          手机号必填                        当前值=(空)
+  --- 布尔值冒充整数（isinstance 陷阱） ---
+    [失败] 2 处问题:
+      age            年龄必须是整数                      当前值=True
+      age            年龄需在 18~120 之间               当前值=True
+=== 订单表单校验 ===
+  --- 正常订单 ---
+    [通过]
+  --- 多处越界 ---
+    [失败] 5 处问题:
+      sku            SKU 格式需为 SKU-数字5位            当前值='SKU-123'
+      qty            数量需在 1~999 之间                当前值=0
+      price          单价需在 0.01~99999 之间           当前值=0
+      address        地址长度需在 5~100 之间              当前值='短'
+      remark         备注不能超过 200 字                 当前值='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+=== 严格模式：拒绝未声明的字段 ===
+    hack: 未知字段
+=== 为什么不用抛异常的链式校验 ===
+  抛异常版本遇到第一个错误就中断，用户要改 5 次才能提交成功；
+  收集式校验一次返回全部错误，用户体验完全不同。
+=== is_int 的陷阱说明 ===
+  isinstance(True, int) 是 True，因为 bool 是 int 的子类
+  实际结果: True  加上 not isinstance(v, bool) 才能排除

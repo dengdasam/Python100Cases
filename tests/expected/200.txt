@@ -1,0 +1,93 @@
+=== 1. GIL：多线程对 CPU / I/O 的差异 ===
+  GIL（全局解释器锁）：同一时刻只允许一个线程执行 Python 字节码
+  → CPU 密集任务用多线程不会加速，I/O 密集任务才会
+    单线程跑 2 次 CPU 任务 <TIME>
+    双线程跑 2 次 CPU 任务 <TIME>
+→ <GIL-CONCLUSION>
+    单线程跑 5 次 I/O 任务 <TIME>
+    5 线程跑 5 次 I/O 任务 <TIME>
+    → 接近 5 倍加速，因为 sleep 时释放了 GIL
+=== 2. 线程基础操作 ===
+  启动 3 个线程（不 join）→
+    主线程继续往下跑，此时子线程可能还没结束
+    活跃线程数 4
+  join 完毕，耗时 <TIME>
+  完成顺序 ['T2', 'T1', 'T0'] ← 后启动的先完成
+  daemon 线程已启动，daemon= True （主程序退出时会被强制终止）
+  当前活跃线程数 2
+  当前线程 MainThread is_daemon= False ident= <ADDR>
+=== 3. 竞态条件与 Lock ===
+  4 线程各加 10000 次，期望 40000
+    无锁结果 <RAND> 用时 <TIME>
+    丢失更新 <RAND> 次 ← 这就是竞态条件
+  加锁版本，结果 40000（应为 40000） 用时 <TIME>
+    → 数值精确正确 ✓
+    → 注意这里反而更慢：锁把并行变成了串行，
+      每次都要抢锁、等锁，而正确性正是用这点性能换来的
+  再做一个对照：临界区极短时，无锁版可能一次都不出错
+    极短临界区无锁结果 <RAND> / 40000 ← 侥幸没出错，但这是运气不是正确
+    → 这说明：不能靠“跑一万次没出事”来判断线程安全
+  锁的三种用法：
+    with lock: 最推荐，异常时也能自动释放
+    acquire / try-finally: 老写法，等价
+    acquire(blocking=False) → True，非阻塞抢锁
+    RLock 嵌套获取成功（同线程可重入）
+    Lock 在同一线程重复 acquire 会死锁！
+=== 4. 生产者-消费者（queue）===
+  生产 [0, 1, 2, 3, 4, 5]
+  消费（顺序可能与生产不同） [0, 1, 2, 3, 4, 5]
+  两个消费者分工：C1 3 条，C2 3 条
+  queue 内部已加锁，put/get 都是线程安全的，比手动共享列表可靠
+=== 5. ThreadPoolExecutor ===
+  ThreadPoolExecutor(4) 跑 8 个 <TIME> 任务
+    结果 [0, 1, 4, 9, 16, 25, 36, 49]
+    用时 <TIME>（理想约 <TIME> = 8/4 × 50）
+  submit + Future 的异常处理：
+    结果 0
+    结果 1
+    捕获异常： 故意失败 2
+    结果 3
+  <TMPNAME> 的完成顺序 [3, 2, 1, 0] ← 睡得越少越早完成
+  → 与 map 的区别：map 按输入顺序返回，<TMPNAME> 按完成顺序
+  ProcessPoolExecutor 可以真并行（每个进程独立 GIL）：
+    适合 CPU 密集、数据量较大、函数可 pickle 的场景
+    不适合：创建开销大、频繁小任务、大量数据来回传递
+=== 6. asyncio 协程 ===
+  asyncio 单线程事件循环：
+    串行 await：A(<TIME>s) B(<TIME>s) C(<TIME>s) 用时 <TIME>
+    gather 并发：['A(<TIME>s)', 'B(<TIME>s)', 'C(<TIME>s)'] 用时 <TIME>
+    TaskGroup 用时 <TIME>
+  asyncio 并发 50 个 <TIME> 任务：<TIME>
+  50 线程做同样的事： <TIME>
+  → 两者都很快，但协程只用一个线程，内存开销小得多；
+    线程数上千时上下文切换成本明显，协程上万也能扛
+=== 7. 协程里调用阻塞函数 ===
+  常见错误：在 async 函数里调用阻塞 API
+    协程里用 time.sleep：<TIME>（3 × <TIME> 串联了）
+    协程里用 asyncio.sleep：<TIME>（真正并发）
+  正确做法：
+    · 数据库/HTTP 用异步驱动（asyncpg、aiohttp、httpx.AsyncClient）
+    · 没有异步版本的老库 → asyncio.to_thread(fn, *args)
+    · 极重的 CPU 计算 → loop.run_in_executor(ProcessPoolExecutor())
+=== 8. 选型决策表 ===
+  场景                           推荐方案                               说明
+  --------------------------------------------------------------------------------------------
+  I/O 密集 + 少量并发（< 1000）        threading / ThreadPoolExecutor     写法最直观，现有同步库可直接用
+  I/O 密集 + 高并发（> 1000）         asyncio                            单线程事件循环，内存占用低，切换快
+  CPU 密集                       multiprocessing / ProcessPoolExecutor 每个进程独立 GIL，才能真正并行
+  混合：CPU + I/O                 多进程 + 每进程内异步                       先按 CPU 分片，每片内部做异步 I/O
+  简单的定时/后台任务                   threading.Timer 或 APScheduler      别自己写 sleep 循环
+  只是想让主线程不被卡住                  ThreadPoolExecutor(max_workers=1)  最简单的“丢到后台”方案
+  补充：
+    · GIL 在 Python 3.13 起有 free-threaded 实验版本（--disable-gil）
+      但生态兼容性仍需观察，生产环境暂不建议
+    · 线程不安全的数据结构：list/dict 的单次操作有 GIL 保护，
+      但“读-改-写”组合不原子，需要锁
+    · 死锁排查：用 faulthandler.dump_traceback_later() 打印所有栈
+=== 9. 三种方案实测对比 ===
+  40 个 <TIME> 的 I/O 任务：
+    串行 <TIME>
+    20 线程池 <TIME> 加速 <RATIO>
+    asyncio 并发 <TIME> 加速 <RATIO>
+  注意：这是 I/O 场景（sleep 会释放 GIL），所以线程和协程都快；
+        换成纯 CPU 计算，多线程的加速比会退化到 1 左右。

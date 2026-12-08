@@ -1,0 +1,35 @@
+=== 五个日志级别 ===
+  DEBUG    调试信息，只有开发者关心
+  INFO     正常流程
+  WARNING  有隐患但不影响运行
+  ERROR    出错了，功能受影响
+  CRITICAL 系统不可用
+  级别从低到高: DEBUG(10) < INFO(20) < WARNING(30) < ERROR(40) < CRITICAL(50)
+=== level 过滤（设为 WARNING）===
+  WARNING 应该出现
+  只有 WARNING 及以上被放行
+=== Formatter 占位符 ===
+  [<HMS>] INFO demo.fmt:70 <TMPNAME> - 这条日志能显示函数名和行号
+  可用字段: asctime levelname name lineno funcName message process threadName
+=== 异常堆栈 ===
+  ERROR 计算失败
+  Traceback (most recent call last):
+  ...
+  ZeroDivisionError: division by zero
+=== 写文件 ===
+  写入 <TMPPATH>
+  <DATETIME>|INFO|用户登录 user=张三
+  <DATETIME>|WARNING|库存不足 sku=10023
+  <DATETIME>|ERROR|支付失败 order=SO001
+=== 按大小切割 ===
+  rotate.log <BYTES> 字节
+  rotate.log.1 <BYTES> 字节
+  rotate.log.2 <BYTES> 字节
+  rotate.log.3 <BYTES> 字节
+  切割规则: 单个文件超 <BYTES> 字节就滚动，最多保留 3 个备份
+=== 最佳实践 ===
+  1. 用 logger = logging.getLogger(__name__)，别用 root logger
+  2. 库代码里不要自己加 handler，交给调用方配置
+  3. 用 %s 占位符而不是 f-string：
+     logger.debug("x=%s", x) 即使日志被过滤也不会拼接字符串
+  4. 长期运行的服务必须配 RotatingFileHandler 或 TimedRotatingFileHandler

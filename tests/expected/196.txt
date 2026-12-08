@@ -1,0 +1,71 @@
+=== 1. TemporaryDirectory ===
+  默认临时目录   C:\Users\66478\AppData\Local\Temp
+  with 内路径 <TMPPATH>
+  这个目录存在？   True
+  写入文件后条目   ['a.txt', 'sub']
+  with 退出后存在？ False ← 自动递归删除了
+  带前缀后缀 <TMPNAME>
+  嵌套在指定目录内 <TMPNAME>
+=== 2. NamedTemporaryFile ===
+  name = <TMPNAME>.txt
+  路径存在？ True
+  用自己的句柄读回 '第一行\n第二行\n'
+  另一个句柄能读  False（Windows 行为：独占锁定）
+  关闭后存在？ False ← delete=True 自动删了
+  delete=False 关闭后存在？ True
+  内容 'keep me'
+  通过第二个句柄读回 'keep me'
+  手工 unlink 后存在？ False
+  Windows 注意：delete=True 时其他程序打不开这个文件（独占句柄）
+               需要共享访问就用 delete=False，用完自己删
+=== 3. TemporaryFile 与 SpooledTemporaryFile ===
+  TemporaryFile 读回 '匿名内容'
+  name 属性 <TMPPATH>
+  关闭即消失，连路径都不存在，最干净的临时存储
+  Spooled <BYTES> 字节 是否已落盘？ False
+  Spooled 写入 <BYTES> 字节后读回长度 210
+  SpooledTemporaryFile：小数据在内存里，超过 max_size 才落盘，
+                        适合“通常很小、偶尔变大”的中间结果
+=== 4. mkstemp / mkdtemp ===
+  mkstemp 路径 <TMPNAME>.bin
+  内容 b'raw bytes'
+  已删除 True
+  mkdtemp 目录 <TMPNAME>
+  里面有 ['f.txt']
+  手工 rmtree 后存在？ False
+  什么时候用 mkstemp：需要把 fd 传给 C 扩展、或用 os.fdopen 包装
+  → 日常更推荐 TemporaryFile / NamedTemporaryFile 的上下文管理器
+=== 5. 为什么不能用固定名字 ===
+  错误示范（不要这么做）：
+    open(f"/tmp/myapp_{os.getpid()}.tmp", "w")
+  问题：
+    1. 并发冲突：同一进程多次调用、多线程并发会互相覆盖
+    2. 符号链接攻击：攻击者预先建同名符号链接，你的写入会落到
+       他指定的文件上（经典的 symlink race 漏洞）
+    3. 权限问题：自己创建的默认权限可能过宽，别人可读
+  正确做法：tempfile 用 O_CREAT|O_EXCL 原子创建，文件已存在就换名重试
+            POSIX 上还会把权限限制为 0o600（仅所有者可读写）
+  实测 mkstemp 创建的文件权限位为 666
+    → Windows 上 st_mode 是模拟出来的，不代表真实 ACL；
+      实际保护靠 %TEMP% 目录本身的用户权限（仅当前用户可访问）
+  连续创建 50 个临时文件，唯一名字 50 个 → 无冲突
+=== 6. 典型用法：原子写入 ===
+  初始内容 {"version": 1}
+  原子替换后 {"added": true, "version": 2}
+  目录里只剩目标文件？ ['config.json']
+  → 关键点：临时文件必须和目标在同一目录（同一文件系统），
+    否则 os.replace 会跨盘失败
+  模拟 HOME 指向临时目录 True
+  读到配置 k=v
+  已还原 HOME
+=== 7. 临时目录位置的选择 ===
+  默认位置 gettempdir()   C:\Users\66478\AppData\Local\Temp
+  环境变量优先级（Linux）：TMPDIR > TEMP > TMP > /tmp
+  环境变量（Windows）    ：TEMP > TMP > C:\TEMP
+    TMPDIR  = C:\Users\66478\AppData\Local\Temp
+    TEMP    = C:\Users\66478\AppData\Local\Temp
+    TMP     = C:\Users\66478\AppData\Local\Temp
+  大文件建议用 dir= 指定到空间充足的盘：
+    临时目录所在盘可用 <DISK>
+  不要假设临时目录一定有空间（容器里常被限制成内存盘 tmpfs）
+  容器场景：/tmp 可能很小，几 GB 的文件请写到挂载卷

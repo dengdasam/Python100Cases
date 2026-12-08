@@ -1,0 +1,6 @@
+读到数字 1
+读到数字 2
+['HELLO', 'WONDERFUL', 'EXCELLENT']
+[('hello', 5), ('wonderful', 9), ('excellent', 9)]
+找到数字: 20260115
+['第一行']

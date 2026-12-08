@@ -1,0 +1,33 @@
+=== 逐对比较 ===
+  a.txt        vs a_copy.txt  : 相同（MD5 7e1d5bb7a05e...）
+  b.txt        vs c.txt       : 不同（头部不同）
+  big.txt      vs small.txt   : 不同（大小不同 (20000 vs 1)）
+  long1.txt    vs long2.txt   : 不同（尾部不同）
+  a.txt        vs a.txt       : 同一个文件
+=== 抽样比对单独看（能证明"不同"，不能证明"相同"）===
+  b.txt        vs c.txt       : 可能相同=False, 原因=头部不同
+  long1.txt    vs long2.txt   : 可能相同=False, 原因=尾部不同
+  a.txt        vs a_copy.txt  : 可能相同=True, 原因=头尾抽样一致，需进一步确认
+  long1/long2 头尾都相同，抽样无法分辨，必须全文件哈希
+=== 哈希值 ===
+  a.txt        7e1d5bb7a05ed60908eae75a2379dcf4
+  a_copy.txt   7e1d5bb7a05ed60908eae75a2379dcf4
+  long1.txt    39074673571cc27431581e56dcafc80d
+  long2.txt    7be4f2b7080f0a5913ccbb3869fe9add
+=== 整个目录去重 ===
+  共 8 个文件，实际计算了 6 次哈希（只对大小相同的才算）
+      <BYTES> 字节 7e1d5bb7a05e -> ['a.txt', 'a_copy.txt']
+  注意 big.txt 与 small.txt 大小不同，直接被排除，没算哈希
+=== 文本行级差异 ===
+  统计: {'差异块数': 2, '相似度': <FLOAT>}
+  第 2 行改: '第二行' -> '第二行改了'
+  第 4 行增: '新增一行'
+=== 哈希算法对比 ===
+  MD5     最快，够用（去重、缓存键）
+  SHA1    已被证明可碰撞，不要再用于安全场景
+  SHA256  安全用途、数字签名
+  BLAKE2b 比 SHA256 更快，Python 内置支持
+  md5      975cf0d8326b9359dd540c4acc835100...
+  sha1     cf91cba585f472b640f15af30a62c055...
+  sha256   1ec9c45f4c6dd6c0b2460e7fc10e968b...
+  blake2b  be9d8c07cc044c98df27060222d2ecac...

@@ -1,0 +1,20 @@
+fib_slow(25) = 75025 耗时 <TIME>
+fib(100) = 354224848179261915075 耗时 <TIME>
+缓存命中/未命中: CacheInfo(hits=98, misses=101, maxsize=None, currsize=101)
+缓存命中率: 49.2%
+  实际计算 1
+square(1) = 1
+  实际计算 2
+square(2) = 4
+  实际计算 3
+square(3) = 9
+square(1) = 1
+  实际计算 4
+square(4) = 16
+  实际计算 2
+square(2) = 4
+maxsize=3 的统计: CacheInfo(hits=1, misses=5, maxsize=3, currsize=3)
+清空后: CacheInfo(hits=0, misses=0, maxsize=None, currsize=0)
+10! = 3628800
+传元组可以: 6
+传列表会报错: unhashable type: 'list'

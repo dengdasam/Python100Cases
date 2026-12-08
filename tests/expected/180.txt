@@ -1,0 +1,79 @@
+=== 1. 四种组合方式 ===
+  product (笛卡尔积，可重复)
+    [('a', 'a'), ('a', 'b'), ('a', 'c'), ('b', 'a'), ('b', 'b'), ('b', 'c'), ('c', 'a'), ('c', 'b'), ('c', 'c')]
+  permutations (排列，有序)
+    [('a', 'b'), ('a', 'c'), ('b', 'a'), ('b', 'c'), ('c', 'a'), ('c', 'b')]
+  combinations (组合，无序)
+    [('a', 'b'), ('a', 'c'), ('b', 'c')]
+  <TMPNAME> (可重复组合)
+    [('a', 'a'), ('a', 'b'), ('a', 'c'), ('b', 'b'), ('b', 'c'), ('c', 'c')]
+=== 2. 数量规律 ===
+  product 2 位共                           16
+  permutations 4 取 2                     12
+  combinations 4 取 2                     6
+  <TMPNAME> 4 取 2 10
+  规律：
+    permutations(n,k)  = n!/(n-k)!
+    combinations(n,k)  = n!/(k!(n-k)!)
+    product(n,k)       = n^k
+    combinations_with_replacement(n,k) = C(n+k-1, k)
+  验证 n=4, k=2:
+    permutations = 12  combinations = 6  product = 16  cwr = 10
+=== 3. 无限迭代器 ===
+  count(10, step=2) 前 5 个          [10, 12, 14, 16, 18]
+  cycle("ab") 前 7 个                ['a', 'b', 'a', 'b', 'a', 'b', 'a']
+  repeat("x", 3)                   ['x', 'x', 'x']
+  repeat 无限 + islice               [1, 1, 1, 1]
+  注意：不使用 islice 而直接 list(count()) 会把内存吃满
+=== 4. 流处理 ===
+  chain 拼接
+    [1, 2, 3, 4, 'a', 'b']
+  chain.<TMPNAME> 展平
+    [1, 2, 3, 4, 5]
+  groupby 未排序
+    [(0, [1, 2, 3]), (1, [10, 11, 12]), (2, [20])]
+  groupby 排序后
+    [(0, [1, 2, 3]), (1, [10, 11, 12]), (2, [20])]
+  takewhile (<10)
+    [1, 2, 3]
+  dropwhile (<10)
+    [10, 11, 12, 20]
+  <TMPNAME>
+    [(1, 'a'), (2, 'b'), (3, '-')]
+  accumulate
+    [1, 3, 6, 10]
+  accumulate (max)
+    [3, 3, 4, 4, 5]
+  pairwise (3.10+)
+    [(1, 2), (2, 3), (3, 4)]
+=== 5. groupby 的坑（重点）===
+  groupby 只合并相邻的相同键，这是它和 SQL GROUP BY 最大的区别
+  原始顺序: ['apple', 'avocado', 'banana', 'blueberry', 'cherry', 'apricot']
+  直接 groupby 按首字母: [('a', ['apple', 'avocado']), ('b', ['banana', 'blueberry']), ('c', ['cherry']), ('a', ['apricot'])]
+  排序之后再 groupby  : [('a', ['apple', 'apricot', 'avocado']), ('b', ['banana', 'blueberry']), ('c', ['cherry'])]
+  想要全局分组，应该用 defaultdict 而非 groupby
+  defaultdict 结果    : {'a': ['apple', 'avocado', 'apricot'], 'b': ['banana', 'blueberry'], 'c': ['cherry']}
+=== 6. 深度展平 ===
+  嵌套: [1, [2, [3, [4, 5]], 6], 7, [[8]]]
+  chain.<TMPNAME> 只展平一层: [1, 2, [3, [4, 5]], 6, 7, [8]]
+  递归生成器完整展平          : [1, 2, 3, 4, 5, 6, 7, 8]
+=== 7. 滑动窗口 ===
+  [1..6] 窗口 3: [(1, 2, 3), (2, 3, 4), (3, 4, 5), (4, 5, 6)]
+  tee 的原理是先复制出 n 个副本，再各自错位
+=== 8. 轮流取值 ===
+  round_robin("AB", "xyz", "12"): ['A', 'x', '1', 'B', 'y', '2', 'z']
+=== 9. 实际应用：批量分块 ===
+  第 1 批: [1, 2, 3]
+  第 2 批: [4, 5, 6]
+  第 3 批: [7, 8, 9]
+  第 4 批: [10]
+  这是批量写数据库 / 分批调 API 的标准写法
+=== 10. 实际应用：找出所有组合中满足条件的 ===
+  预算 500 元，最优的 3 个方案:
+    ('键盘', '支架') = 450 元
+    ('键盘', '鼠标') = 390 元
+    ('键盘',) = 300 元
+=== 11. 惰性 vs 列表 ===
+  permutations(10, 10) 是迭代器，不占内存
+  前 3 个: [(0, 1, 2, 3, 4, 5, 6, 7, 8, 9), (0, 1, 2, 3, 4, 5, 6, 7, 9, 8), (0, 1, 2, 3, 4, 5, 6, 8, 7, 9)]
+  总数量: 3628800 个（如果全展开会占用大量内存）

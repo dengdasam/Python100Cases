@@ -1,0 +1,58 @@
+=== 1. 基本用法 ===
+  创建: Point(x=3, y=4)
+  属性访问: p.x = 3  p.y = 4
+  下标访问: p[0] = 3  p[1] = 4
+  解包    : x, y = Point(x=3, y=4)
+  字段名  : ('x', 'y')
+  不可变  : can't set attribute
+=== 2. 与元组完全兼容 ===
+  p == (1,2)    : True
+  p + (3,)      : (1, 2, 3)
+  (0,) + p      : (0, 1, 2)
+  解包            : (2, 1)
+  len/sum       : (2, 3)
+  hash 相同       : True
+=== 3. 默认值 ===
+  Point2()      -> Point2(x=0, y=0)
+  Point2(5)     -> Point2(x=5, y=0)
+  Point2(5, 6)  -> Point2(x=5, y=6)
+  defaults: {'x': 0, 'y': 0}
+=== 4. _replace 创建新对象 ===
+  原对象  : Point(x=1, y=2)
+  _replace: Point(x=11, y=22)
+  是同一个对象吗: False
+=== 5. 与 dict 互转 ===
+  dict -> namedtuple: Point(x=7, y=8)
+  namedtuple -> dict: {'x': 3, 'y': 4}
+  _asdict 返回的是 OrderedDict（3.8+ 就是普通 dict）
+=== 6. 作为函数返回多值 ===
+  返回值: Stats(count=8, total=31, mean=<FLOAT>, min=1, max=9)
+  用属性 : 平均 <FLOAT> 最大 9
+  可解包 : 8 个，1~9
+  比返回 dict 省内存，比返回裸元组可读
+=== 7. 内存占用对比 ===
+  tuple : <BYTES> 字节
+  namedtuple : <BYTES> 字节
+  slots 类 : <BYTES> 字节
+  普通类 : <BYTES> 字节 + __dict__ <BYTES> 字节 = 344
+  dict : <BYTES> 字节
+  说明：__slots__ 类最省（没有 __dict__ 也没有元组结构），
+        namedtuple 与元组同尺寸；普通类最贵，因为要额外维护 __dict__。
+=== 8. 排序与去重 ===
+  原始: [Point(x=3, y=1), Point(x=1, y=5), Point(x=3, y=0), Point(x=1, y=2)]
+  默认按字段顺序排序: [Point(x=1, y=2), Point(x=1, y=5), Point(x=3, y=0), Point(x=3, y=1)]
+  按 y 排序: [Point(x=3, y=0), Point(x=3, y=1), Point(x=1, y=2), Point(x=1, y=5)]
+  去重（元组可哈希）: [Point(x=3, y=1), Point(x=1, y=2), Point(x=3, y=0), Point(x=1, y=5)]
+=== 9. 用 namedtuple 代替魔法下标 ===
+  裸元组写法: r[1] + r[2] -> [180, 135]
+  具名写法  : r.chinese + r.math -> [180, 135]
+  后者一眼能看懂，且不影响性能
+=== 10. 命名冲突的处理 ===
+  用关键字做字段名: Type names and field names cannot be a keyword: 'class'
+  rename=True 自动改名: ('class_', 'def_')
+=== 11. 什么时候该用 dataclass ===
+  - 需要可变（要能就地改字段）  -> dataclass
+  - 需要类型校验/默认值工厂    -> dataclass
+  - 需要继承与方法            -> dataclass 更好写
+  - 只做轻量数据载体、追求内存 -> namedtuple
+  - 要与元组互操作/可解包     -> namedtuple

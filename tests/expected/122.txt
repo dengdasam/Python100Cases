@@ -1,0 +1,25 @@
+xyzxyz
+xyzxyz
+你好,世界.
+lower 比较: False
+casefold 比较: True
+example.com/path
+https://example.com/path
+report
+切片写法: example.com/path
+a.png 是图片
+b.jpg 是图片
+c.txt 不是图片
+('key', '=', 'value=extra')
+('key=value', '=', 'extra')
+['a', 'b', 'c,d']
+['a,b', 'c', 'd']
+=========标题=========
+左侧........ |
+........右侧 |
+补零: 00042
+'abc123' isalnum= True isalpha= False isdigit= False isspace= False
+'ABC' isalnum= True isalpha= True isdigit= False isspace= False
+'123' isalnum= True isalpha= False isdigit= True isspace= False
+'   ' isalnum= False isalpha= False isdigit= False isspace= True
+'a b' isalnum= False isalpha= False isdigit= False isspace= False

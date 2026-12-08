@@ -1,0 +1,52 @@
+=== 序列化 ===
+紧凑输出: {"name": "张三", "age": 28, "skills": ["Python", "SQL"], "address": {"city": "宁波", "zip": "315000"}, "active": true, "score": null}
+格式化输出:
+{
+  "active": true,
+  "address": {
+    "city": "宁波",
+    "zip": "315000"
+  },
+  "age": 28,
+  "name": "张三",
+  "score": null,
+  "skills": [
+    "Python",
+    "SQL"
+  ]
+}
+=== 类型陷阱 ===
+  原始 {1:..., None:..., True:...}
+  序列化: {"1": "布尔键", "null": "空键"}
+  反序列化: {'1': '布尔键', 'null': '空键'} （键全变成字符串了）
+  注意只剩 2 个键：因为 True == 1，在字典里本来就是同一个槽位
+  元组做键: keys must be str, int, float, bool or None, not tuple
+  元组做值: {"v": [1, 2]} -> 读回 [1, 2] list
+  重复键 {"a":1, "a":2} 读回: {'a': 2}
+=== 日期需要自定义编码器 ===
+  默认编码器报错: Object of type datetime is not JSON serializable
+  自定义后: {"tags": ["a", "b", "c"], "when": "<DATETIME>"}
+=== 容错解析 ===
+  '{"a": 1}'     -> 成功 {'a': 1}
+  '{"a": 1,}'    -> 失败 Illegal trailing comma before end of object（第 1 行第 8 列）
+  'not json'     -> 失败 Expecting value（第 1 行第 1 列）
+  ''             -> 失败 Expecting value（第 1 行第 1 列）
+=== 深度合并 ===
+  base : {'a': 1, 'b': {'x': 1, 'y': 2}, 'c': [1, 2]}
+  patch: {'b': {'y': 20, 'z': 30}, 'c': [9], 'd': 4}
+  合并后: {'a': 1, 'b': {'x': 1, 'y': 20, 'z': 30}, 'c': [9], 'd': 4}
+=== 拍平成路径 ===
+  name                   = '张三'
+  age                    = 28
+  skills[0]              = 'Python'
+  skills[1]              = 'SQL'
+  address.city           = '宁波'
+  address.zip            = '315000'
+  active                 = True
+  score                  = None
+=== 文件往返 ===
+  写入 <BYTES> 字节，读回一致: True
+  首行: {
+=== NaN 不是合法 JSON ===
+  默认行为: {"x": NaN}
+  allow_nan=False: Out of range float values are not JSON compliant: nan

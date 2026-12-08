@@ -1,0 +1,122 @@
+=== 1. 功能对照表 ===
+  操作         os.path                            pathlib
+  ------------------------------------------------------------------------------
+  拼接         os.path.join(a, b)                 Path(a) / b
+  取目录名       os.path.dirname(p)                 Path(p).parent
+  取文件名       os.path.basename(p)                Path(p).name
+  拆后缀        os.path.splitext(p)                Path(p).suffix / .stem
+  换后缀        (手工拼接)                             Path(p).with_suffix()
+  绝对路径       os.path.abspath(p)                 Path(p).resolve()
+  规范化        os.path.normpath(p)                Path(p).resolve(strict=False)
+  是否存在       os.path.exists(p)                  Path(p).exists()
+  是文件        os.path.isfile(p)                  Path(p).is_file()
+  是目录        os.path.isdir(p)                   Path(p).is_dir()
+  文件大小       os.path.getsize(p)                 Path(p).stat().st_size
+  修改时间       os.path.getmtime(p)                Path(p).stat().st_mtime
+  列目录        os.listdir(d)                      [p for p in Path(d).iterdir()]
+  递归遍历       os.walk(d)                         Path(d).rglob("*")
+  模式匹配       glob.glob(pat)                     Path(d).glob(pat)
+  创建目录       os.makedirs(d, exist_ok=True)      Path(d).mkdir(parents=True, exist_ok=True)
+  删除目录       os.rmdir(d)                        Path(d).rmdir()
+  删除文件       os.remove(p)                       Path(p).unlink()
+  读文本        open(p).read()                     Path(p).read_text()
+  写文本        open(p, "w").write(s)              Path(p).write_text(s)
+  相对路径       os.path.relpath(p, start)          p.relative_to(start)
+  同盘分隔符      os.sep                             (Path 自动处理)
+=== 2. 同一个任务的两种写法 ===
+  目标路径 /data/reports/2026/q4/summary.csv
+  os.path 写法：
+    dirname   /data/reports/2026/q4
+    basename  summary.csv
+    splitext  ('summary', '.csv')
+    换后缀    /data/reports/2026/q4\summary.xlsx
+    ↑ 注意这个结果在 Windows 上混了正斜杠和反斜杠：
+      dirname 保留了原来的 /，join 又加了 \，于是成了混合分隔符
+      幸好 Windows 两种都认，但这种字符串一旦输出到别处就会出问题
+  pathlib 写法：
+    parent    \data\reports\2026\q4
+    name      summary.csv
+    suffix    .csv  stem summary
+    换后缀    \data\reports\2026\q4\summary.xlsx
+  链式调用（os.path 做不到）：
+    两级的上级名  2026
+    只要 .csv 的下一级 \data\reports\2026\q4\SUMMARY
+=== 3. 返回值类型差异 ===
+  os.path.join 返回 str : data\a.txt
+  Path / 返回       WindowsPath : data\a.txt
+  Path 是 str 吗？ False （不是，但支持 __fspath__）
+  os.path.basename(Path(...)) a.txt ✓ 可用
+  os.fspath(Path(...))         data\a.txt
+  反过来 Path(str) 也接受         data\a.txt
+  需要真正的 str 时用 str(p) 或 p.as_posix()   data\a.txt data/a.txt
+=== 4. os.walk vs rglob ===
+  os.walk 输出（目录, 子目录列表, 文件列表）：
+    dir=.          dirs=['sub'] files=['a.py', 'b.txt']
+    dir=sub        dirs=['deep'] files=['c.py', 'empty.txt']
+    dir=sub/deep   dirs=[] files=['d.py']
+  Path.rglob("*") 输出（平铺全部条目，需要自己区分）：
+    FILE a.py
+    FILE b.txt
+    DIR  sub
+    FILE sub/c.py
+    DIR  sub/deep
+    FILE sub/deep/d.py
+    FILE sub/empty.txt
+  差异总结：
+    os.walk  自顶向下/自底向上，天然按目录分组，可原地裁剪 dirnames
+    rglob    平铺迭代，写过滤逻辑更直观
+    只想要文件 → rglob 后过滤 is_file()
+              或 os.walk 里直接用 filenames
+  os.walk 剪枝（跳过 sub 目录）：
+    . ['a.py', 'b.txt']
+=== 5. pathlib 更合适的场景 ===
+  1) 链式推导，读到就懂：
+      utils / helpers → utils.helpers
+  2) 路径集合运算（去重、排序、切片）：
+     按后缀分组 {'.py': 2, '.txt': 1}
+     排序       ['a', 'b', 'c']
+     Path 可放进 set/dict： 2
+  3) 判断与操作一个对象完成：
+     建目录前 exists: False
+     建完后 exists: True  子文件: ['f.txt']
+     清理后 exists: False
+=== 6. os.path 仍更合适的地方 ===
+  1) 刻意保留原始写法：
+     normpath a\b\d （纯字符串归一化，不碰磁盘）
+     Path(...) = a\b\c\..\d （保留原样，不做 .. 折叠）
+     Path 对应的 PurePosixPath 归一化也要 resolve(strict=False)，
+     而 os.path.normpath 永远不访问磁盘，更适合做纯文本处理
+  2) 需要字符串返回值直接参与格式化/正则：
+     "路径是 " + a\b\c.txt
+  3) 处理命令行传来的原始参数（不产生对象开销）：
+     sys.argv 是 str 列表，用 osp 处理零转换成本
+  4) 老库/老代码的兼容成本：
+     很多第三方库的返回值就是 str，混用时要 str() 转换
+     新项目建议统一用 pathlib，边界处用 str() 转换一次即可
+=== 7. 迁移清单 ===
+  常见迁移对照：
+    os.path.join                               → Path / Path（注意 / 两侧至少一个是 Path 对象）
+    os.path.exists                             → Path.exists()（注意有时想用 is_file/is_dir 更精确）
+    if os.path.isdir(p): os.makedirs(p)        → Path(p).mkdir(parents=True, exist_ok=True)
+    os.remove                                  → Path.unlink()
+    os.rmdir                                   → Path.rmdir()（只删空目录，递归删除仍用 shutil.rmtree）
+    os.rename                                  → Path.rename()（跨盘移动仍需 shutil.move）
+    os.listdir                                 → Path.iterdir()（返回 Path，省一次拼接）
+    open(p)                                    → Path.read_text() / 更好的做法是 Path.open()
+    os.path.getsize                            → Path.stat().st_size
+    os.getcwd()                                → Path.cwd()
+  特别提醒：
+    · Path.rename() 不能跨文件系统，跨盘用 shutil.move
+    · Path.rmdir() 只删空目录，递归删除用 shutil.rmtree
+    · Path.write_text 默认用 locale 编码，务必显式 encoding="utf-8"
+    · Path.resolve() 在 3.6+ 默认 strict=False，但会访问磁盘
+    · 路径比较 Path == Path 不比文件实体，要 samefile 或 resolve
+=== 8. 混用的安全写法 ===
+  直接传 Path 给 os.path：
+    exists   True
+    getsize  4
+    isfile   True
+  subprocess 可以直接传 Path（3.6+）：
+     0 （返回码 0 表示成功）
+  str + Path 报错： can only concatenate str (not "WindowsPath") to str
+  正确做法：f"prefix_{p}" 或 "prefix_" + str(p)

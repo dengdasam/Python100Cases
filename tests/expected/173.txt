@@ -1,0 +1,64 @@
+=== Base64 基础往返 ===
+  'hello'          -> 'aGVsbG8='                   -> 'hello'
+  '你好，世界'          -> '5L2g5aW977yM5LiW55WM'       -> '你好，世界'
+  '{"a":1}'        -> 'eyJhIjoxfQ=='               -> '{"a":1}'
+  ''               -> ''                           -> ''
+=== 长度膨胀 ===
+  <BYTES> 字节 -> 4 字符（膨胀 <RATIO>）
+  <BYTES> 字节 -> 4 字符（膨胀 <RATIO>）
+  <BYTES> 字节 -> 4 字符（膨胀 <RATIO>）
+  <BYTES> 字节 -> 8 字符（膨胀 <RATIO>）
+  <BYTES> 字节 -> 12 字符（膨胀 <RATIO>）
+  Base64 每 <BYTES> 字节变 4 字符，固定膨胀 33%
+=== 三种变体（注意 URL 安全版）===
+  标准      : +/++//7/
+  URL安全   : -_--__7_
+  无填充     : +/++//7/
+  原始字节: fbffbefffeff
+=== 解码容错（补 padding / 换字符集）===
+  aGVsbG8        -> b'hello'
+  aGVsbG8=       -> b'hello'
+  -_-_           -> b'\xfb\xff\xbf'
+  not-base64!!   -> 解码失败: Incorrect padding
+=== Base64 不是加密 ===
+  看起来乱码: 5oiR55qE5a+G56CB5pivIDEyMw==
+  随手解出来: 我的密码是 123
+  结论：Base64 只能防「肉眼识别」，不能保密
+=== 哈希算法对比 ===
+  md5      9e107d9d372bb6826bd81d3542a419d6
+  sha1     2fd4e1c67a2d28fced849ee1bb76e7391b93eb12
+  sha256   d7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592
+  sha512   07e547d9586f6a73f73fbac0435ed76951218fb7d0c8d788a309d785436bbb642e93a252a954f23912547d1e8a3b5ed6e1bfd7097821233fa0538f3db854fee6
+  blake2b  a8add4bdddfd93e4877d2746e62817b116364a1fa7bc148d95090bc7333b3673f82401cf7aa2e4cb1ecd90296e3f14cb5413f8ed77be73045b13914cdcd6a918
+=== 哈希的三个特征 ===
+  1. 确定性: 同样的输入永远同样的输出
+     checksum("abc") 两次相同: True
+  2. 雪崩效应: 改一个字符，结果完全不同
+     abc -> ba7816bf8f01cfea...
+     abd -> a52d159f262b2c6d...
+  3. 不可逆: 无法从哈希倒推原文（只能暴力枚举）
+=== 加盐哈希（存储密码的正确姿势）===
+  盐=b'salt1'   -> ed5dd0e17847db556a04436beb50b533...
+  盐=b'salt2'   -> 46e215f93461844cc0be515fad1f80af...
+  同一密码不同盐，哈希完全不同 -> 彩虹表失效
+  生产环境请用 bcrypt / argon2，不要用 pbkdf2 手搓
+=== HMAC 防篡改 ===
+  消息: transfer=100&to=alice
+  签名: 8a1160cda629cc144e54ca3e8dd76539...
+  原样验证: True
+  篡改后验证: False
+  换密钥验证: False
+=== UUID 生成 ===
+  uuid4 (随机) <UUID>
+  uuid1 (含时间与MAC) <UUID>
+  uuid5 (名字空间+名字，可复现) <UUID>
+=== HMAC vs 纯哈希 的区别 ===
+  纯哈希: 攻击者改了消息，重新算个哈希给你，你验不出来
+  HMAC  : 没有密钥就算不出正确签名，改了必然露馅
+=== 常见场景选择 ===
+  存密码            -> bcrypt / argon2（慢且加盐）
+  校验文件完整性    -> SHA256（快）
+  缓存键            -> MD5 或 blake2b（快，不涉安全）
+  接口签名          -> HMAC-SHA256
+  URL 传二进制参数   -> Base64 URL 安全版
+  生成唯一 ID       -> uuid4，或用业务 ID + 时间戳

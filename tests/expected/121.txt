@@ -1,0 +1,9 @@
+__debug__ = True
+（用 python -O xxx.py 运行时这里会是 False）
+平均值: 2.0
+断言失败: 内部约定：调用方必须保证列表非空
+bad_validate(-1) -> AssertionError: 年龄不能为负
+good_validate(-1) -> ValueError: 年龄不能为负
+有副作用时调用次数: 1
+{'id': 1, 'name': '张三'}
+测试断言通过

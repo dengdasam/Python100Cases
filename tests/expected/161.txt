@@ -1,0 +1,60 @@
+=== Path 的各部分 ===
+  路径        : /home/user/docs/report.final.pdf
+  name        : report.final.pdf
+  stem        : report.final (只去掉最后一个后缀)
+  suffix      : .pdf
+  suffixes    : ['.final', '.pdf']
+  parent      : /home/user/docs
+  parents[0]  : /home/user/docs
+  parents[2]  : /home
+  parts       : ('/', 'home', 'user', 'docs', 'report.final.pdf')
+  <TMPNAME> : True
+  当前平台的本地路径: data\raw\a.csv
+=== 拼接的陷阱 ===
+  正常拼接     : data/raw/a.csv
+  绝对路径重置 : /etc/passwd  <- 前面的 data 被丢掉
+  joinpath     : data/b.csv
+  Windows 上同理: C:\Windows  <- 盘符会重置
+  安全拼接     : data\a.csv
+=== 脚本目录 vs 工作目录 ===
+  __file__            : D:\workbuddy\2026-12-07-13-45-34\_repo\100examples\161.py
+  脚本所在目录        : D:\workbuddy\2026-12-07-13-45-34\_repo\100examples
+  脚本文件名          : 161.py
+  当前工作目录 (cwd)  : D:\workbuddy\2026-12-07-13-45-34\_repo\100examples
+  两者相同?           : True
+  读脚本旁边的文件应该用: Path(__file__).parent / "data.txt"
+  而不是:                 Path("data.txt")  <- 它依赖 cwd
+=== 修改路径片段 ===
+  parts: ('/', 'a', 'b', 'c', 'd.txt')
+  with_name: /a/b/c/e.txt
+  with_suffix: /a/b/c/d.csv
+  with_stem: /a/b/c/renamed.txt
+  丢掉最后两级: /a/b
+=== 环境变量读取 ===
+  常用环境变量:
+    HOME           = C:\Users\66478
+    USERPROFILE    = C:\Users\66478
+    PATH           = 78 个目录，前 2 个: ['D', 'D:\\APP\\Workbuddy\\versions\\5.12.3\\resources\\app.asar.unpacked\\cli\\vendor\\sandbox-center-runtime-kit\\shim\\safe-bin']
+    PYTHONPATH     = D:\APP\Workbuddy\versions\5.12.3\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim
+    VIRTUAL_ENV    = (未设置)
+=== 环境变量增删改 ===
+  设置后读取        : hello
+  get 带默认值      : fallback
+  setdefault        : hello
+  contains 判断     : True
+  pop 取值并删除    : hello
+  pop 不存在带默认  : 已删除
+=== 路径展开 ===
+  原始  : ~\projects\demo.txt
+  展开~ : C:\Users\66478\projects\demo.txt
+  展开$ : C:\Users\66478/projects/demo.txt
+  组合  : C:\Users\66478\data
+=== 建目录（幂等）===
+  已创建: <TMPPATH>
+  存在: True  是目录: True
+  再确保一次仍成功（exist_ok=True）
+=== 跨平台路径分隔符 ===
+  os.sep        : '\\'
+  os.pathsep    : ';'
+  os.linesep    : '\r\n'
+  平台          : win32

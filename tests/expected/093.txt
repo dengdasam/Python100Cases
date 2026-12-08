@@ -98,4 +98,4 @@
 97
 98
 99
-different is  0.000
+different is <FLOAT>

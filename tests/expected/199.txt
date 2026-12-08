@@ -1,0 +1,117 @@
+=== 1. 赋值不是拷贝 ===
+  a = [1,2,3]; b = a
+    b.append(4) 后
+    a = [1, 2, 3, 4]  b = [1, 2, 3, 4]
+    a is b ? True ← 同一个对象
+    id(a) = <ADDR> id(b) = <ADDR>
+  嵌套情况更隐蔽：
+    原列表被改: [[1, 2, 99], 3] （alias 只是别名）
+=== 2. 浅拷贝 ===
+  浅拷贝：外层是新列表，内层元素仍是同一个
+    original = [[1, 2], 3, (4, 5)]
+    shallow  = [[1, 2], 3, (4, 5)]
+    外层 is 关系    False ← False，外层是新的
+    内层列表 is 关系 True ← True，内层共享
+    内层元组 is 关系 True ← True（不可变，共享无妨）
+    先往 shallow 追加 "new"：
+      original = [[1, 2], 3, (4, 5)] ← 没有 new，外层互不影响 ✓
+      shallow  = [[1, 2], 3, (4, 5), 'new']
+    再改 shallow[0]（内层列表）：
+      original = [[1, 2, 99], 3, (4, 5)] ← inner 被牵连了！
+      shallow  = [[1, 2, 99], 3, (4, 5), 'new']
+=== 3. 深拷贝 ===
+  深拷贝：每一层都新建
+    original = [[1, 2], 3, {'k': [4, 5]}]
+    deep     = [[1, 2], 3, {'k': [4, 5]}]
+    外层 is     False ← False
+    内层列表 is  False ← False，也是新建的
+    嵌套 dict is False ← False
+    更深的 list is False ← False
+    复制完成时值相等：original == deep ? True ← True，内容一样
+    改 deep 之后：
+      original = [[1, 2], 3, {'k': [4, 5]}] ← 完全不受影响 ✓
+      deep     = [[1, 2, 99], 3, {'k': [4, 5, 6]}]
+    此时两者内容已不同：original == deep ? False
+=== 4. 各种拷贝写法对比 ===
+  各种拷贝写法对比（src = [1, [2, 3], 4]）：
+    copy.copy(src)         外层共享=False 内层共享=True
+    src[:]（切片）             外层共享=False 内层共享=True
+    list(src)              外层共享=False 内层共享=True
+    [x for x in src]       外层共享=False 内层共享=True
+    src * 1                外层共享=False 内层共享=True
+    copy.deepcopy(src)     外层共享=False 内层共享=False
+  字典的浅拷贝：
+    copy.copy(d)         是同一对象=False 内层列表共享=True
+    d.copy()             是同一对象=False 内层列表共享=True
+    dict(d)              是同一对象=False 内层列表共享=True
+    {**d}                是同一对象=False 内层列表共享=True
+    copy.deepcopy(d)     是同一对象=False 内层列表共享=False
+  元组的“浅拷贝”直接返回自己（因为不可变）：
+    copy.copy(t) is t ? True ← True，纯不可变，无需复制
+    含可变元素的元组 t2 = ([1], 2)
+    copy.copy(t2) is t2 ? True ← 元组本身仍不复制，但内层列表是共享的
+    验证内层共享：copy.copy(t2)[0].append(2) 会改到 t2 → ([1, 2], 2)
+    要真正隔离得用 deepcopy： False ← False，内层新建
+=== 5. 不可变对象与默认参数陷阱 ===
+  小整数 256   copy.copy 后 a is b ? True ← True（驻留）
+  大整数 1000  deepcopy 后 a is b ? True ← True，不可变对象直接返回同一个
+  字符串       copy.copy 后 is ? True
+  对不可变对象做拷贝没有意义，Python 直接返回原对象
+  → 但如果你以为“拷贝了就隔离”，遇到可变容器时就会踩坑
+  经典坑：默认参数是可变的
+    bad_add(1) = [1]
+    bad_add(2) = [1, 2] ← 累加了！
+    good_add(1) = [1]
+    good_add(2) = [2] ← 每次都是新列表 ✓
+=== 6. 嵌套结构实战 ===
+  正确的二维数组初始化 [[0]*3 for _ in range(3)]：
+    [0, 0, 0]
+    [0, 9, 0]
+    [0, 0, 0]
+  错误写法 [[0]*3]*3：
+    [0, 9, 0]  ← 三行是同一个对象
+    [0, 9, 0]  ← 三行是同一个对象
+    [0, 9, 0]  ← 三行是同一个对象
+  → 外层 * 3 复制的是三个指向同一内层列表的引用
+  配置合并的坑：
+    浅合并 {**base} 后改 db.host：
+      base 变成 {'db': {'host': 'prod.db.com', 'port': 5432}, 'debug': False}
+      ↑ db.host 被改成 prod.db.com，原始配置被污染了！
+    deepcopy 后合并再改：
+      base2 仍是 {'db': {'host': 'localhost', 'port': 5432}, 'debug': False} ✓ 未被污染
+      good 是 {'db': {'host': 'prod.db.com', 'port': 5432}, 'debug': True}
+=== 7. 循环引用与 memo ===
+  a 与 b 互相引用
+    a["peer"]["peer"] is a ? True
+  deepcopy 后：
+    d is a ? False
+    d["peer"] is b ? False ← False，新建的
+    d["peer"]["peer"] is d ? True ← True，环结构被正确重建
+  → deepcopy 内部用 memo（id → 新对象）字典避免无限递归
+  手写 <TMPNAME> 结果：
+    my is a ? False
+    mine["peer"]["peer"] is mine ? True
+  → 关键在于“先 memo 登记，再递归子元素”
+=== 8. 自定义 __deepcopy__ ===
+  自定义 __deepcopy__ 后：
+    新节点         Node('child', cache={})
+    cache 空了吗    True ← 没复制缓存
+    parent 清空了   True ← 没复制父引用
+    name 保留了     True
+  如果不定义 __deepcopy__，默认行为会递归复制 parent，
+    结果等于把整棵树都复制一遍（有环时会靠 memo 兜住）
+  含 threading.Lock 的对象 deepcopy 会失败：
+    cannot pickle '_thread.lock' object
+  定义 __deepcopy__ 跳过锁之后： WithLockFixed ✓
+=== 9. 性能考量 ===
+  数据规模：2000 条嵌套字典
+    copy.copy <TIME>（只复制外层列表）
+    deepcopy <TIME>（递归全部）
+    差距 <RATIO>
+    手写构造 <TIME>（已知结构时最快）
+    内容相等    True
+  建议：
+    · 结构固定且已知 → 手写构造，类型可控、速度快
+    · 结构复杂/不确定 → deepcopy，安全省事
+    · 只读共享 → 不拷贝，用不可变数据（tuple / frozenset）
+    · 大列表只想追加 → 用 list(a) 浅拷贝就够

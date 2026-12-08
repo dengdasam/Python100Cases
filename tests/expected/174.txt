@@ -1,0 +1,59 @@
+=== 测试数据 ===
+  <BYTES> 字节纯文本，内容高度重复
+=== zlib（内存压缩，无文件头）===
+  原始        : 24889
+  level=1   : 703
+  level=9   : 709
+  解压正确      : True
+=== gzip（单文件）===
+  原始 <BYTES> 字节 -> gz <BYTES> 字节，压缩率 2.9%
+  解压后与原文一致: True
+=== 四种算法对比（同一份数据）===
+  lzma <BYTES> 字节 压缩率 2.31%
+  bz2 <BYTES> 字节 压缩率 2.35%
+  zlib-9 <BYTES> 字节 压缩率 2.85%
+  gzip <BYTES> 字节 压缩率 2.90%
+  bz2/lzma 压得更狠，但压缩/解压更慢，适合一次性归档
+  往返校验:
+    bz2 : True
+    lzma: True
+=== zip（多文件归档）===
+  生成 <BYTES> 字节
+  成员列表:
+    data.csv 10 -> <BYTES> 字节 压缩方式=8
+    main.py 13 -> <BYTES> 字节 压缩方式=8
+    readme.md 16 -> <BYTES> 字节 压缩方式=8
+    sub/deep.txt 9 -> <BYTES> 字节 压缩方式=8
+  测试完整性: OK（无损坏）
+  解压到新目录:
+    data.csv
+    main.py
+    readme.md
+    sub/deep.txt
+  文件内容抽查: 深一层
+=== 防 Zip Slip 攻击 ===
+  允许解压: ['normal.txt']
+  已拦截  : ['../../etc/passwd'] <- 试图写到目标目录之外
+  不加检查的话 extractall() 会直接写到 ../../ 位置，非常危险
+=== tar.gz（保留权限，Linux 首选）===
+  大小 <BYTES> 字节
+  成员:
+    project 目录 <BYTES> 字节 mode=0o777
+    project/data.csv 文件 <BYTES> 字节 mode=0o666
+    project/main.py 文件 <BYTES> 字节 mode=0o666
+    project/readme.md 文件 <BYTES> 字节 mode=0o666
+    project/sub 目录 <BYTES> 字节 mode=0o777
+    project/sub/deep.txt 文件 <BYTES> 字节 mode=0o666
+=== 直接压缩字符串（不落盘）===
+  原文 <BYTES> 字节 -> 内存中的 gz <BYTES> 字节
+  从内存解压回来一致: True
+=== 增量压缩（流式处理大文件）===
+  分块压缩后 <BYTES> 字节（与一次性压缩结果相同: True）
+  适合处理比内存还大的文件
+=== 格式选择建议 ===
+  单文件、Unix 环境       -> gzip
+  跨平台、Windows 用户    -> zip
+  保留权限/软链接、部署包 -> tar.gz
+  追求最小体积、不在意速度 -> tar.xz 或 tar.bz2
+  内存中临时压缩           -> zlib 或 lzma
+  日志轮转                 -> gzip（logging.handlers 内置支持）

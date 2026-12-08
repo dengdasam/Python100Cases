@@ -1,0 +1,68 @@
+=== 解析结果 ===
+  节: ['app', 'server', 'paths']
+  [app]
+    name         = demo-service
+    version      = 1.2.0
+    debug        = false
+    workers      = 4
+    log_level    = INFO
+  [server]
+    host         = 127.0.0.1
+    port         = 5432
+    scheme       = postgresql
+    dbname       = appdb
+    url          = postgresql://127.0.0.1:5432/appdb
+  [paths]
+    data_dir     = ./data
+    log_dir      = ./logs
+=== 插值生效：url 由同节其他键拼出 ===
+  postgresql://127.0.0.1:5432/appdb
+=== 值含百分号时必须关掉插值 ===
+  开插值时: '%' must be followed by '%' or '(', found: '%'
+  关插值后: 50%
+  或者写成 %%, 开插值也能读: 100%/done
+=== 类型转换 ===
+  workers as int : 4 (int)
+  version as str : '1.2.0' (str)
+  port    as int : 5432
+  不存在的键带默认: 'default-value'
+  非法转换返回默认: -1
+=== getboolean 能识别的写法 ===
+  yes    -> True
+  no     -> False
+  true   -> True
+  False  -> False
+  1      -> True
+  0      -> False
+  on     -> True
+  off    -> False
+=== 转成普通字典 ===
+  app 节: {'debug': 'false', 'log_level': 'INFO', 'name': 'demo-service', 'version': '1.2.0', 'workers': '4'}
+  顶层键: ['app', 'server', 'paths']
+=== 写盘并读回 ===
+  写入 <TMPPATH>
+    [server]
+    host = 0.0.0.0
+    port = 8080
+    timeout = 30.5
+    enabled = yes
+    [features]
+    cache = true
+    rate_limit = 100
+  读回 server.port     : 8080
+  读回 server.enabled  : True
+  读回 server.timeout  : 30.5
+=== 环境变量覆盖 ===
+  app.debug         = true (被环境变量覆盖)
+  app.workers       = 16
+  app._debug_source = env
+  未设置的键保持原值: 1.2.0
+=== 缺节/缺键的异常行为 ===
+  缺节: No section: 'nope'
+  缺键: No option 'nope' in section: 'app'
+  安全写法 fallback: 默认值
+=== 什么时候别用 INI ===
+  - 需要嵌套结构（列表套字典）  -> 用 TOML 或 JSON
+  - 需要多行字符串              -> 用 TOML 的 """ 或 YAML 的 |
+  - 需要保留值类型（数字/布尔） -> 用 TOML（INI 全是字符串）
+  - 层级深、多人协作             -> 用 YAML（注意缩进陷阱）

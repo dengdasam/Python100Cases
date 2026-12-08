@@ -1,0 +1,48 @@
+=== 手机号规范化 ===
+  13812345678        -> 138-1234-5678
+  138 1234 5678      -> 138-1234-5678
+  138-1234-5678      -> 138-1234-5678
+  138.1234.5678      -> 138-1234-5678
+=== 驼峰 / 下划线互转 ===
+  getUserName -> <TMPNAME> -> getUserName
+  getHTTPResponse -> <TMPNAME> -> getHttpResponse
+  parseURLPath -> <TMPNAME> -> parseUrlPath
+  a                  -> a                      -> a
+  首字母大写: UserLoginName
+=== 空白清理 ===
+  原始: '  hello   world \t\n  python   '
+  清理: 'hello world python'
+=== 去 HTML 标签 ===
+  原始: <p>Hello&nbsp;<b>World</b> &amp; <i>Python</i></p>
+  结果: Hello World & Python
+  (正则去标签只适用于简单场景，嵌套或带属性时请用 HTML 解析器)
+=== 去重复词 ===
+  原始: python is good python is fast and python is easy
+  结果: python is good   fast and   easy
+=== 邮箱脱敏 ===
+  联系 a**@example.com 或 x**@mail.co.uk
+=== 字段校验（fullmatch 严格匹配）===
+  OK  手机号      13812345678          (中国大陆手机号)
+  NG  手机号      12812345678          (中国大陆手机号)
+  NG  手机号      1381234567           (中国大陆手机号)
+  OK  邮箱       a@b.com              (常规邮箱)
+  NG  邮箱       a@b                  (常规邮箱)
+  OK  身份证      110101199001011234   (18 位身份证)
+  OK  身份证      11010119900101123X   (18 位身份证)
+  OK  日期       2026-12-07           (YYYY-MM-DD)
+  NG  日期       2026-13-07           (YYYY-MM-DD)
+  NG  日期       2026-1-7             (YYYY-MM-DD)
+  OK  IPv4     192.168.1.1          (0.0.0.0 ~ 255.255.255.255)
+  NG  IPv4     256.1.1.1            (0.0.0.0 ~ 255.255.255.255)
+  OK  中文姓名     张三                   (2~4 个汉字)
+  NG  中文姓名     John                 (2~4 个汉字)
+  OK  十六进制颜色   #fff                 (#RGB 或 #RRGGBB)
+  NG  十六进制颜色   #12345               (#RGB 或 #RRGGBB)
+  强密码规则单独看（只输出判定，不打印样例）:
+    含大小写与数字、长度 8           -> 通过
+    缺大写                    -> 不通过
+    缺数字                    -> 不通过
+    长度不足 8                 -> 不通过
+=== search vs fullmatch 的区别 ===
+  search('\\d{6}', 'abc111111def')   = True (只要求出现在某处)
+  fullmatch('\\d{6}', 'abc111111def') = False (要求整串匹配)

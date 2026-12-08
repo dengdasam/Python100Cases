@@ -1,0 +1,44 @@
+=== 1. 朴素 sleep 的误差累积 ===
+  每轮间隔 <TIME>s，任务耗时 <TIME>s
+  实际触发时刻: <RANDLIST>
+  理论应为 <RANDLIST>，实际越跑越偏
+=== 2. 补偿后的效果 ===
+  实际触发时刻: <RANDLIST>
+  用绝对基准扣掉任务耗时，误差不再累积
+=== 3. 每天固定时刻执行 ===
+  假设现在: <DATETIME>
+  每天 09:00 执行，接下来 3 次:
+    <DATETIME>
+    <DATETIME>
+    <DATETIME>
+  每天 15:00 执行（今天已过），接下来 3 次:
+    <DATETIME>
+    <DATETIME>
+    <DATETIME>
+=== 4. sched 模块（带优先级）===
+  <TIME>s 高优先级 (优先级 1)
+  <TIME>s 同时刻先执行 (优先级 1)
+  <TIME>s 低优先级 (优先级 2)
+  同一时刻，优先级数字小的先执行
+=== 5. threading.Timer（后台延迟）===
+  设定 <TIME>s 后执行，实际 <TIME>s
+  优点：不阻塞主线程；缺点：只能一次性，重复执行要自己重新 start
+=== 6. 指数退避重试 ===
+  结果: 第 3 次成功
+  各次等待: <RANDLIST> （每次翻倍）
+  这是处理 HTTP 502、数据库连接池耗尽的标准做法
+=== 7. 限速（令牌桶简化版）===
+  5 次调用，每次至少间隔 <TIME>s，实际耗时 <TIME>s
+  用于控制对外部 API 的请求频率
+=== 8. 生产环境怎么做 ===
+  Linux 服务器     -> cron / systemd timer
+  Windows 服务器   -> schtasks / 任务计划程序
+  容器环境         -> Kubernetes CronJob
+  Python 纯进程内   -> APScheduler（支持 cron 表达式、持久化）
+  异步项目         -> asyncio 的 loop.call_later / aiohttp 配合
+=== 9. 自己写调度器的必备检查 ===
+  - 任务异常必须捕获，否则整个循环线程会挂掉
+  - 长任务要加超时，避免下一轮叠上来
+  - 计算下次执行时间要用绝对时间，不要累加 sleep
+  - 进程退出要能优雅停止（用 Event 而不是死循环 True）
+  - 同一定时任务在多实例部署时要加锁，否则会重复执行

@@ -1,0 +1,56 @@
+=== 基本计数 ===
+  数据: ['apple', 'banana', 'apple', 'cherry', 'banana', 'apple']
+  计数: {'apple': 3, 'banana': 2, 'cherry': 1}
+  Top 2: [('apple', 3), ('banana', 2)]
+=== 统计字符串字符频次 ===
+  'abracadabra'
+    a 5 █████
+    b 2 ██
+    r 2 ██
+    c 1 █
+    d 1 █
+=== 四种集合运算 ===
+  a + b (相加): {'a': 3, 'b': 3, 'c': 1, 'd': 2}
+  a - b (相减): {'a': 1, 'b': 1, 'c': 1}
+  a & b (交集，取小): {'a': 1, 'b': 1}
+  a | b (并集，取大): {'a': 2, 'b': 2, 'c': 1, 'd': 2}
+=== 减法丢负数 ===
+  a       : {'a': 2, 'b': 2, 'c': 1}
+  b       : {'a': 1, 'b': 1, 'd': 2}
+  a - b   : {'a': 1, 'b': 1, 'c': 1} <- 负数结果被丢弃
+  手动减  : {'a': 1, 'b': 1, 'c': 1, 'd': -2}
+=== elements / total ===
+  Counter: {'a': 2, 'b': 1}
+  elements(): ['a', 'a', 'b']
+  total(): 3
+=== 缺键不报错 ===
+  c["z"]     = 0 <- 不抛异常，返回 0
+  "z" in c   = False <- 但 in 判断是 False
+  这是 Counter 和 defaultdict 的重要区别
+=== update 的三种入参 ===
+  {'a': 5, 'b': 2, 'c': 1}
+=== 实用场景 1：统计文件后缀 ===
+  文件: ['a.py', 'b.py', 'c.md', 'd.txt', 'e.py', 'f.md']
+  后缀: {'md': 2, 'py': 3, 'txt': 1}
+  最多的: ('py', 3)
+=== 实用场景 2：找出现最多的 k 个元素 ===
+  数据: [1, 1, 2, 3, 3, 3, 4, 4, 4, 4]
+  Top 3: [(4, 4), (3, 3), (1, 2)]
+=== 实用场景 3：判断两个词是否字母异位 ===
+  listen       vs silent       -> True
+  abc          vs abd          -> False
+  Dormitory    vs dirtyroom    -> True
+=== 实用场景 4：从 list 的 dict 里按字段计数 ===
+  按 level: {'ERROR': 1, 'INFO': 3, 'WARN': 1}
+  按 module: {'order': 2, 'pay': 2, 'stock': 1}
+  组合 (level, module): {('ERROR', 'pay'): 1, ('INFO', 'order'): 2, ('INFO', 'pay'): 1, ('WARN', 'stock'): 1}
+=== 实用场景 5：多重集比较 ===
+  a = {'a': 2, 'b': 1}  b = {'a': 1, 'b': 2}
+  a == b: False
+  a 是否是 b 的子集（每个 key 计数都 <= b）: False
+=== 注意事项 ===
+  - Counter 的 + - & | 会静默丢掉 0/负数，需要保留时用 subtract()
+  - subtract() 是就地操作，会保留负数结果
+  - most_common() 不传参数时按计数降序，同计数保持插入顺序
+  - Counter 是 dict 子类，所以 dict 的所有方法都能用
+  subtract 后: {'a': 0, 'b': -1, 'c': -2} <- 保留了负数
