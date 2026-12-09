@@ -1,9 +1,10 @@
-# C# 版 100 题示例（对齐 Python100Cases）
+# C# 版 200 题示例（对齐 Python100Cases）
 
 参考 [Python100Cases](https://github.com/dengdasam/Python100Cases) 重写的 C# 版本。
 目标不是逐行直译，而是**用 C# 的方式重新讲一遍同样的知识点**，并补上 C# 特有的坑。
 
-> 当前进度：**前 100 题已完成**（101~200 待续）。
+> 当前进度：**已完成 189 题**（001~200 编号区间内，实际覆盖 189 个可运行示例）。
+> 每道题都是一个**能独立 `dotnet run` 起来的小项目**，跑起来就有真实输出。
 
 ## 环境要求
 
@@ -19,16 +20,15 @@ Linux / macOS 无法编译本项目：`TargetFramework=net10.0-windows` + `UseWi
 ## 快速开始
 
 ```bash
-# 列出全部题目
-dotnet run --project src/CSharpCases -- list
+# 跑任意一题（最常用的方式）
+dotnet run --project Samples/Case001
 
-# 运行第 1 题
-dotnet run --project src/CSharpCases -- 1
+# 换一题试试
+dotnet run --project Samples/Case188   # 有理数与分数
+dotnet run --project Samples/Case200   # 线程与异步
 
-# 依次运行全部题目，只报告失败
-dotnet run --project src/CSharpCases -- check
-
-# 打开图形题窗体（056 / 057 / 058 / 059（含 065）/ 063（含 064））
+# 打开图形题窗体（056~059 / 063~065）
+dotnet run --project src/CSharpCases.WinForms -- list
 dotnet run --project src/CSharpCases.WinForms -- 056
 
 # 跑测试
@@ -40,24 +40,69 @@ dotnet test
 ```
 CSharpCases/
 ├── CSharpCases.slnx
+├── Directory.Build.props          # 统一 TargetFramework / Nullable / LangVersion
+├── global.json                    # 锁定 SDK 版本
+├── Samples/                       # ★ 189 个可独立运行的示例项目
+│   ├── Case001/
+│   │   ├── Program.cs             # 顶级语句入口：设 UTF-8，然后 Run()
+│   │   ├── Algorithms.cs          # 算法 + 逐节讲解 + 实测输出
+│   │   └── Case001.csproj         # OutputType=Exe
+│   ├── Case002/ … Case200/
+│   └── _shared/
+│       ├── Helpers.cs             # Show / Write / ShowCaptured / WriteCaptured
+│       └── TempWorkspace.cs       # 临时目录沙箱
 ├── src/
-│   ├── CSharpCases/                   # 控制台题解（89 个文件覆盖 95 个编号）
-│   │   ├── Program.cs                 # 入口：list / all / check / 编号
-│   │   ├── Cases/Case001.cs … Case100.cs
+│   ├── CSharpCases/               # 176 题的原始集合 + 命令行分发器
+│   │   ├── Program.cs             # list / all / check / 编号
+│   │   ├── Cases/Case001.cs … CaseNNN.cs
 │   │   └── Core/
-│   │       ├── CaseContract.cs        # 题目「约定」：静态 Number/Title/Run
-│   │       └── CaseRunner.cs          # 反射自动发现 + 分发
-│   └── CSharpCases.WinForms/          # 图形题（5 个窗体覆盖 6 个编号）
-│       ├── Drawing/Shapes.cs          # 纯绘制逻辑，可被测试直接调用
-│       └── Forms/Case056Form.cs …     # 窗体只是薄壳
+│   │       ├── CaseContract.cs    # 题目「约定」：静态 Number/Title/Run
+│   │       └── CaseRunner.cs      # 反射自动发现 + 分发
+│   └── CSharpCases.WinForms/      # 图形题（5 个窗体覆盖 6 个编号）
+│       ├── Program.cs             # 顶级语句：-- list / -- 056
+│       ├── Drawing/Shapes.cs      # 纯绘制逻辑，可被测试直接调用
+│       └── Forms/Case056Form.cs …
+├── scripts/                       # 生成与批量校验工具（Python）
+│   ├── split_samples.py           # Cases/*.cs → Samples/CaseNNN/ 三件套
+│   ├── build_samples.py           # 并发编译全部示例
+│   └── run_samples.py             # 并发运行全部示例，输出落到 out/
 └── tests/
-    ├── CSharpCases.Tests/             # xUnit v3：269 个测试
-    └── CSharpCases.WinForms.Tests/    # xUnit v3：10 个像素/几何断言
+    ├── CSharpCases.Tests/         # 410 个测试（含 189 题冒烟）
+    └── CSharpCases.WinForms.Tests/
 ```
+
+## 每道题长什么样
+
+`Program.cs` 只做两件事——把控制台切成 UTF-8，然后把 `Run()` 跑一遍：
+
+```csharp
+// ── 188 有理数与分数 ─────────────
+// 运行：dotnet run --project Samples/Case188
+using System.Text;
+using static Local.Helpers;
+using static Local.Case188;
+
+Console.OutputEncoding = Encoding.UTF8;
+Run();
+```
+
+`Algorithms.cs` 里是「算法 + 逐节讲解 + 实测输出」，用 `Show()` 打印：
+
+```csharp
+public static void Run()
+{
+    Show("── 1. 创建：自动约分，符号归到分子 ──");
+    var half = new Fraction(1, 2);
+    // ...
+}
+```
+
+`using static Local.Case188;` 把这些方法当成「本地函数」直接调用，
+所以 `Algorithms.cs` 读起来就像一份可以按 F5 的讲义，而不是一个类库。
 
 ## 编号 → 文件 映射说明
 
-100 个编号对应 **89 个控制台文件 + 5 个窗体**，差额来自「合并题」：
+编号区间是 001~200，实际落地 **189 个示例**，差额来自「合并题」：
 
 | 编号 | 处理方式 |
 |:--|:--|
@@ -81,23 +126,28 @@ CSharpCases/
 选了后者。理由：这 6 道题的原始目的就是让学生看到「窗口里画出来的东西」，
 用字符画替代等于换了一道题。Windows 在 C# 学习场景里占绝对多数，门槛可以接受。
 
-### 2. 为什么不用接口约束题目
+### 2. 为什么每道题是独立 Exe，而不是一个大项目
 
-C# 不允许静态类实现接口（`CS0714`）。所以改用「约定 + 反射」：
+原来的写法是「一个 `dotnet run -- 128` 跑所有题」。现在改成 189 个独立项目，原因有三：
 
-```csharp
-public static class Case001
-{
-    public static string Number => "001";
-    public static string Title => "数字组合";
-    public static string Run() => "…";
-}
-```
+- **能按 F5**：打开 `Samples/Case188` 就是一个完整程序，不需要记命令行参数
+- **能只编译一题**：`dotnet build Samples/Case003` 只花一秒，不用等全仓
+- **不互相污染**：每题的 `using`、命名空间、临时目录、静态计数都是独立的
 
-`CaseRunner` 反射扫描所有 `Case*` 静态类，按属性/方法名发现。
-新增题目只需加一个文件，`CaseRunner`、`Program`、测试代码都不动。
+代价是仓库体积和编译总时间变长——用 `scripts/build_samples.py` 四线程并发压到可接受。
 
-### 3. 为什么图形逻辑放在 Shapes 而不是窗体里
+### 3. 为什么用 `using static` 而不是局部函数
+
+顶层语句里定义的局部函数**不能带 `public`**，而算法需要被测试调用。
+反过来，如果全部塞进 `Program.cs`，一个文件会超过两千行。
+
+折中方案是把算法放进 `Algorithms.cs` 的 `public static class CaseNNN`，
+在 `Program.cs` 里 `using static Local.CaseNNN;` 导入。
+这样调用点和局部函数毫无区别，但代码可以分文件、可被测试引用。
+
+> 试过更"巧"的写法 `<Using Include="Local" Alias="Global" />`，会报 `CS0103`，已放弃。
+
+### 4. 为什么图形逻辑放在 Shapes 而不是窗体里
 
 ```csharp
 // Drawing/Shapes.cs —— 纯函数，只依赖 Graphics
@@ -110,7 +160,7 @@ protected override void OnPaint(PaintEventArgs e) => Shapes.Circle(e.Graphics, C
 这样测试可以 `new Bitmap(400, 320)` → `Graphics.FromImage` → 调 `Shapes.Circle` → 逐像素断言，
 **不需要真的开窗口**。窗体本身只做 `DrawToBitmap` 冒烟测试（不比对像素，字体和 DPI 会漂）。
 
-### 4. 测试为什么不断言像素总数
+### 5. 测试为什么不断言像素总数
 
 抗锯齿算法与 GDI+ 版本会让「非白像素个数」在同一份代码上漂移。
 所以 `ShapesTests` 用的是**结构性断言**：
@@ -135,33 +185,41 @@ protected override void OnPaint(PaintEventArgs e) => Shapes.Circle(e.Graphics, C
 
 ```
 dotnet test
-# CSharpCases.Tests:           269 passed
+# CSharpCases.Tests:           410 passed
 # CSharpCases.WinForms.Tests:   10 passed
 ```
 
-`CSharpCases.Tests` 分两层：
+`CSharpCases.Tests` 分三层：
 
-- `SmokeTests`：反射枚举全部题目，逐个验证「能跑、不抛异常、有输出、20 秒内完成、编号不重复」
-- `CaseAssertions`：对确定性题目断言业务结果（如 `Case021_十天猴子共1534个桃`）
+- **`SmokeTests`**：扫描 `Samples/` 下每个目录，起子进程跑一遍，验证
+  「退出码 0、stderr 为空、stdout 非空」——顺便把「能不能 `dotnet run`」也测了
+- **`CaseAssertions`**（001~100）：对确定性题目断言业务结果（如 `Case021_十天猴子共1534个桃`）
+- **`CaseAssertions2`**（188~200）：.NET 基础库专题，走 `SampleRunner` 断言输出关键句
 
-`CaseAssertions` 通过 `InternalsVisibleTo` 直接调用各题的 `internal` 辅助方法，
-所以断言的是**算法本身**，不是它打印出来的字符串——改输出措辞不会让测试误红。
+对于纯算法题，测试优先**直接调用算法方法**而不是比对打印文本，
+这样改输出措辞不会让测试误红。
 
 ## 已知取舍
 
-- **耗时类题的数字会变**：`Case077`、`Case084` 打印 `Stopwatch` 实测值，不同机器读数不同。
-  这些题不做具体值断言，只断言「四种方式结果一致」这类不变量。
+- **耗时类题的数字会变**：`Case077`、`Case084`、`Case189`、`Case194`、`Case200` 打印实测耗时，
+  不同机器读数不同。这些题不做具体值断言，只断言结构性文案与不变量。
 - **区域相关题**：`Case079`（字符串排序）会打印 `StringComparer.InvariantCulture` 的结果，
   在 ICU 数据不完整的系统上可能与预期不同，但不影响测试通过。
-- **101~200 题未写**：现代 C# 特性、算法数据结构、实用工具、.NET 标准库专题，
-  计划按原大纲继续补齐。
+- **`Case191` 的历史时区数据依赖平台 tzdata**：Windows 的时区数据可能不包含中国 1986~1991
+  的夏令时记录，所以那道题如实报告「以本机实测为准」，而不是硬写一个结论。
 
 ## 继续往下写
 
 新增一道题：
 
-1. 在 `src/CSharpCases/Cases/` 下建 `CaseNNN.cs`
-2. 写 `public static class CaseNNN`，带 `Number` / `Title` / `Run()`
-3. `dotnet run --project src/CSharpCases -- NNN` 即可跑，`dotnet test` 自动纳入体检
+```bash
+# 1. 准备 src/CSharpCases/Cases/CaseNNN.cs（原始形态：Number / Title / Run 返回 string）
+# 2. 转换成独立示例项目
+python scripts/split_samples.py NNN
+# 3. 编译并运行
+python scripts/build_samples.py
+python scripts/run_samples.py
+```
 
-不用改任何注册代码或测试文件。
+或者直接手写三件套（`Program.cs` + `Algorithms.cs` + `CaseNNN.csproj`），
+然后 `dotnet run --project Samples/CaseNNN` 验证一遍即可，测试会自动纳入体检。

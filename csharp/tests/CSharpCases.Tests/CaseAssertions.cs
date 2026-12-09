@@ -14,7 +14,7 @@ public sealed class CaseAssertions
     [Fact]
     public void Case001_三位数共24个()
     {
-        var output = Case001.Run();
+        var output = SampleRunner.Run("001");
         Assert.Contains("共 24 个", output);
         Assert.StartsWith("三重循环筛出的三位数", output.TrimStart());
     }
@@ -44,7 +44,7 @@ public sealed class CaseAssertions
     [InlineData("1581")]
     public void Case003_全部解都在输出中(string n)
     {
-        var output = Case003.Run();
+        var output = SampleRunner.Run("003");
         Assert.Contains(n, output);
     }
 
@@ -322,7 +322,7 @@ public sealed class CaseAssertions
     [Fact]
     public void Case022_对阵表唯一解()
     {
-        var output = Case022.Run();
+        var output = SampleRunner.Run("022");
         Assert.Contains("解的数量：1", output);
         Assert.Contains("甲 vs Z", output);
         Assert.Contains("乙 vs X", output);
@@ -740,7 +740,7 @@ public sealed class CaseAssertions
     [Fact]
     public void Case077_四种遍历结果一致()
     {
-        var output = Case077.Run();
+        var output = SampleRunner.Run("077");
         Assert.Contains("四种结果一致：True", output);
         Assert.Contains("RemoveAll", output);
     }
@@ -882,7 +882,7 @@ public sealed class CaseAssertions
     [Fact]
     public void Case099_合并排序去重()
     {
-        var output = Case099.Run();
+        var output = SampleRunner.Run("099");
         Assert.Contains("本结果匹配：True", output);
         Assert.Contains("10, 20, 30, 30, 50, 60, 70, 80", output);
     }
@@ -891,7 +891,7 @@ public sealed class CaseAssertions
     [Fact]
     public void Case100_词频统计()
     {
-        var output = Case100.Run();
+        var output = SampleRunner.Run("100");
         Assert.Contains("a 出现 3 次", output);
         Assert.Contains("b 出现 2 次", output);
     }
