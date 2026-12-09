@@ -5,6 +5,12 @@ obj/
 [Oo]bj/
 artifacts/
 
+## 批量运行输出（scripts/run_samples.py 生成，属派生数据）
+out/
+
+## 查看器 --dump-layout 的自检输出
+layout.txt
+
 ## .NET
 *.user
 *.userosscache

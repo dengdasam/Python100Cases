@@ -21,6 +21,12 @@ public sealed class MainForm : Form
     /// <summary>仓库根（含 Samples/ 的那一层）。LoadCatalog 之后才有效。</summary>
     private static string Root => CaseCatalog.RepoRoot;
 
+    /// <summary>
+    /// 设计值直通。AutoScaleMode=Dpi 已经帮我们缩放，这里保持一个同名函数，
+    /// 只是让「哪些数字是设计值」在代码里看得出来；真需要手动换算时改这一处即可。
+    /// </summary>
+    private static int S(int px) => px;
+
     private readonly TextBox _search = new();
     private readonly TreeView _tree = new();
     private readonly Label _titleLabel = new();
@@ -41,6 +47,11 @@ public sealed class MainForm : Form
     {
         Text = "C# 版 200 题 · 示例查看器";
         StartPosition = FormStartPosition.CenterScreen;
+
+        // Dpi 模式下 WinForms 按当前 DPI 自动缩放控件尺寸、字体和 RowStyle 的 Absolute 值，
+        // 所以下面所有尺寸都写 96dpi 下的「设计值」，不要自己乘系数。
+        AutoScaleMode = AutoScaleMode.Dpi;
+
         MinimumSize = new Size(900, 600);
         Size = new Size(1280, 820);
         Font = new Font("Microsoft YaHei UI", 9F);
@@ -57,6 +68,39 @@ public sealed class MainForm : Form
                     await RunCurrentAsync();
             };
         }
+    }
+
+    /// <summary>
+    /// 自检：把关键控件的实际尺寸和文字倒进字符串。用 <c>--dump-layout</c> 触发。
+    ///
+    /// 为什么需要它：UI 问题（按钮被裁、搜索框压扁）用截图判断不可靠——
+    /// 截屏受 DPI 和窗口遮挡影响，看到的不一定是真的。直接读控件的 Size
+    /// 才是硬证据。这个模式也是改布局时的回归检查手段。
+    /// </summary>
+    public string DumpLayout()
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine($"DPI缩放={DeviceDpi}  ClientSize={ClientSize.Width}x{ClientSize.Height}");
+        sb.AppendLine();
+
+        void Row(string name, Control c)
+        {
+            var text = c.Text.Replace("\r", " ").Replace("\n", " ");
+            if (text.Length > 24) text = text[..24] + "…";
+            sb.AppendLine($"{name,-12} Size={c.Width,4}x{c.Height,-4} " +
+                          $"Visible={c.Visible} Text=\"{text}\"");
+        }
+
+        Row("搜索框", _search);
+        Row("树", _tree);
+        Row("运行按钮", _runButton);
+        Row("停止按钮", _stopButton);
+        Row("打开按钮", _openButton);
+        Row("状态", _status);
+        Row("代码区", _algorithms);
+        Row("输出区", _output);
+
+        return sb.ToString();
     }
 
     /// <summary>按编号选中题目（"188" / "0188" 都行）。</summary>
@@ -85,37 +129,52 @@ public sealed class MainForm : Form
     // ── 布局 ──────────────────────────────────────────────────
     private void BuildLayout()
     {
-        // 左侧：搜索 + 树。用 TableLayoutPanel 明确两行，避免 Dock 顺序把树压到搜索框下面
+        // 左侧：搜索 + 树。搜索框单独放一个定高容器，不参与表格的行高计算——
+        // 175% DPI 下 TableLayoutPanel 的 Absolute 行高会被二次缩放，把 TextBox 压成一条线。
+        var searchHost = new Panel
+        {
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0),
+            Padding = new Padding(0),
+        };
+
         var leftPanel = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 3,
-            Padding = new Padding(10, 10, 8, 10),
+            Padding = new Padding(S(10), S(10), S(8), S(10)),
             BackColor = Color.FromArgb(0xF7, 0xF9, 0xFA),
             Margin = new Padding(0),
         };
         leftPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        leftPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
-        leftPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 8));
+        // 搜索框这一行用 AutoSize：让 searchHost 和 TextBox 自己决定高度，
+        // 写死 Absolute 在高 DPI 下会被字体撑破或者压扁。
+        leftPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        leftPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, S(8)));
         leftPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-        _search.Dock = DockStyle.Fill;
+        _search.Dock = DockStyle.Top;
         _search.PlaceholderText = "搜索编号 / 标题 / 分类…";
         _search.Margin = new Padding(0);
         _search.TextChanged += (_, _) => FilterTree();
+        searchHost.AutoSize = true;
+        searchHost.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        searchHost.Dock = DockStyle.Fill;
+        searchHost.MinimumSize = new Size(0, S(26));
+        searchHost.Controls.Add(_search);
 
         _tree.Dock = DockStyle.Fill;
         _tree.BorderStyle = BorderStyle.FixedSingle;
         _tree.HideSelection = false;
         _tree.FullRowSelect = true;
         _tree.ShowLines = false;
-        _tree.ItemHeight = 24;
+        _tree.ItemHeight = S(22);
         _tree.BackColor = Color.White;
         _tree.Margin = new Padding(0);
         _tree.AfterSelect += (_, e) => OnTreeSelect(e.Node);
 
-        leftPanel.Controls.Add(_search, 0, 0);
+        leftPanel.Controls.Add(searchHost, 0, 0);
         leftPanel.Controls.Add(_tree, 0, 2);
 
         // 右侧上方：标题条 + 代码页
@@ -130,10 +189,10 @@ public sealed class MainForm : Form
             Padding = new Padding(0),
         };
         rightTop.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        rightTop.RowStyles.Add(new RowStyle(SizeType.Absolute, 66));
+        rightTop.RowStyles.Add(new RowStyle(SizeType.Absolute, S(76)));
         rightTop.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-        var header = new Panel { Dock = DockStyle.Fill, Padding = new Padding(12, 9, 12, 6) };
+        var header = new Panel { Dock = DockStyle.Fill, Padding = new Padding(S(12), S(8), S(12), S(8)) };
         header.Paint += (_, e) => e.Graphics.DrawLine(
             Pens.Gainsboro, 0, header.Height - 1, header.Width, header.Height - 1);
 
@@ -145,8 +204,8 @@ public sealed class MainForm : Form
             RowCount = 2,
             Margin = new Padding(0),
         };
-        headText.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
-        headText.RowStyles.Add(new RowStyle(SizeType.Absolute, 20));
+        headText.RowStyles.Add(new RowStyle(SizeType.Absolute, S(32)));
+        headText.RowStyles.Add(new RowStyle(SizeType.Absolute, S(24)));
 
         _titleLabel.Dock = DockStyle.Fill;
         _titleLabel.AutoSize = false;
@@ -192,69 +251,84 @@ public sealed class MainForm : Form
             Padding = new Padding(0),
         };
         rightBottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        rightBottom.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+        // 工具条行用 AutoSize：按钮高度是 AutoSize 算出来的，行高必须跟着长，
+        // 否则 175% DPI 下按钮会被行高截断（这正是按钮只露一条边的原因）
+        rightBottom.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         rightBottom.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         var toolbar = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(0xF2, 0xF5, 0xF7) };
         toolbar.Paint += (_, e) => e.Graphics.DrawLine(
             Pens.Gainsboro, 0, toolbar.Height - 1, toolbar.Width, toolbar.Height - 1);
 
+        // 按钮一律 AutoSize + Padding 撑开，让「文字多宽按钮就多宽」自己算。
+        // 之前写死 Width=106/76/140，在 175% DPI 下字体放大而宽度没变，文字全被裁掉。
+        void StyleButton(Button b, bool primary)
+        {
+            b.AutoSize = true;
+            b.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            b.Padding = new Padding(S(14), S(4), S(14), S(4));
+            b.FlatStyle = FlatStyle.Flat;
+            b.FlatAppearance.BorderSize = primary ? 0 : 1;
+            b.FlatAppearance.BorderColor = Color.FromArgb(0xC8, 0xD2, 0xDA);
+            b.Cursor = Cursors.Hand;
+            b.Margin = new Padding(0, 0, S(8), 0);
+            b.UseVisualStyleBackColor = false;
+        }
+
         _runButton.Text = "▶  运行 (F5)";
-        _runButton.Width = 106;
-        _runButton.Height = 28;
         _runButton.Enabled = false;
         _runButton.BackColor = Color.FromArgb(0x3B, 0x5A, 0x6A);
         _runButton.ForeColor = Color.White;
-        _runButton.FlatStyle = FlatStyle.Flat;
-        _runButton.FlatAppearance.BorderSize = 0;
-        _runButton.Margin = new Padding(0, 0, 8, 0);
-        _runButton.Cursor = Cursors.Hand;
+        StyleButton(_runButton, primary: true);
         _runButton.Click += async (_, _) => await RunCurrentAsync();
 
         _stopButton.Text = "■  停止";
-        _stopButton.Width = 76;
-        _stopButton.Height = 28;
         _stopButton.Enabled = false;
-        _stopButton.FlatStyle = FlatStyle.Flat;
-        _stopButton.Margin = new Padding(0);
-        _stopButton.Cursor = Cursors.Hand;
+        _stopButton.BackColor = Color.FromArgb(0xEC, 0xF0, 0xF3);
+        _stopButton.ForeColor = Color.FromArgb(0x33, 0x3B, 0x42);
+        StyleButton(_stopButton, primary: false);
         _stopButton.Click += (_, _) => _running?.Cancel();
 
         _openButton.Text = "在编辑器中打开  →";
-        _openButton.Width = 140;
-        _openButton.Height = 28;
-        _openButton.FlatStyle = FlatStyle.Flat;
         _openButton.Enabled = false;
-        _openButton.Cursor = Cursors.Hand;
+        _openButton.BackColor = Color.FromArgb(0xEC, 0xF0, 0xF3);
+        _openButton.ForeColor = Color.FromArgb(0x33, 0x3B, 0x42);
+        StyleButton(_openButton, primary: false);
         _openButton.Margin = new Padding(0);
+        _openButton.Anchor = AnchorStyles.Right;
         _openButton.Click += (_, _) => OpenInEditor();
 
         _status.Dock = DockStyle.Fill;
+        _status.AutoSize = false;
         _status.TextAlign = ContentAlignment.MiddleLeft;
         _status.ForeColor = Color.FromArgb(0x6A, 0x73, 0x7D);
         _status.Margin = new Padding(0);
         _status.Text = "";
 
-        // 三段：左按钮组（定宽） / 状态文字（伸缩） / 右按钮（定宽）
+        // 三列：按钮组（AutoSize）/ 状态文字（吃掉剩余）/ 右侧按钮（AutoSize）。
+        // 注意 bar 自己**不能** AutoSize：Dock=Fill 加 AutoSize 会按内容撑开、
+        // 超出父容器直接被裁掉，右侧那个「在编辑器中打开」就是这么消失的。
         var bar = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 3,
             RowCount = 1,
             Margin = new Padding(0),
-            Padding = new Padding(12, 0, 12, 0),
+            Padding = new Padding(S(12), S(6), S(12), S(6)),
+            AutoSize = false,
         };
-        bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 190));
+        bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 148));
+        bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         bar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         var btnGroup = new FlowLayoutPanel
         {
-            Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             Margin = new Padding(0),
             WrapContents = false,
-            AutoSize = false,
+            Anchor = AnchorStyles.Left | AnchorStyles.Top,
         };
         btnGroup.Controls.Add(_runButton);
         btnGroup.Controls.Add(_stopButton);
@@ -283,7 +357,7 @@ public sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             Orientation = Orientation.Horizontal,
-            SplitterWidth = 6,
+            SplitterWidth = S(6),
             BackColor = Color.FromArgb(0xE2, 0xE7, 0xEB),
         };
         rightSplit.Panel1.Controls.Add(rightTop);
@@ -294,7 +368,7 @@ public sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             Orientation = Orientation.Vertical,
-            SplitterWidth = 6,
+            SplitterWidth = S(6),
             BackColor = Color.FromArgb(0xE2, 0xE7, 0xEB),
         };
         mainSplit.Panel1.Controls.Add(leftPanel);
@@ -303,10 +377,10 @@ public sealed class MainForm : Form
 
         Controls.Add(mainSplit);
 
-        // 分割条位置得等窗口显示后设，否则会被 25% 默认值覆盖
+        // 分割条位置等窗口显示后按比例设：写死像素在 175% DPI 下会挤掉左侧搜索框
         Shown += (_, _) =>
         {
-            mainSplit.SplitterDistance = 280;
+            mainSplit.SplitterDistance = Math.Max(S(240), (int)(mainSplit.Width * 0.22));
             rightSplit.SplitterDistance = (int)(rightSplit.Height * 0.50);
             _search.Focus();
         };
@@ -343,7 +417,7 @@ public sealed class MainForm : Form
             var node = new TreeNode($"{category}  ({items.Count})")
             {
                 Tag = null,
-                NodeFont = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold),
+                NodeFont = new Font(Font, FontStyle.Bold),
             };
             foreach (var item in items)
             {

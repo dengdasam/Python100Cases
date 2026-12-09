@@ -15,10 +15,25 @@ ApplicationConfiguration.Initialize();
 
 var number = args.FirstOrDefault(a => !a.StartsWith('-'));
 var autoRun = args.Any(a => a is "--run" or "-r");
+var dump = args.Any(a => a == "--dump-layout");
 
 try
 {
-    Application.Run(new MainForm(number, autoRun));
+    var form = new MainForm(number, autoRun);
+
+    if (dump)
+    {
+        // 自检模式：布局排完就把控件尺寸写文件然后退出，不开窗口。
+        // 用文件而不是 stdout，因为 WinExe 没有控制台。
+        form.Shown += (_, _) =>
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "layout.txt");
+            File.WriteAllText(path, form.DumpLayout(), System.Text.Encoding.UTF8);
+            form.Close();
+        };
+    }
+
+    Application.Run(form);
 }
 catch (Exception ex)
 {

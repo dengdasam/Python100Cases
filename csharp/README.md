@@ -35,6 +35,17 @@ run-viewer.cmd 188        直接定位到第 188 题
 run-viewer.cmd 188 --run  定位并立即运行
 ```
 
+改界面时可以用 `--dump-layout` 做回归检查（不开窗口，把各控件的实际尺寸写到
+`bin/Release/net10.0-windows/layout.txt`）：
+
+```bash
+dotnet run --project src/CSharpCases.Viewer -- 188 --dump-layout
+```
+
+**为什么要这个开关**：UI 问题用截图判断很不可靠——截屏受 DPI 缩放和窗口遮挡影响，
+看到的现象可能根本不存在（我调这个界面时就白折腾了两轮）。直接读 `Control.Size`
+才是硬证据，而且换台机器、换个缩放比例都能复测。
+
 查看器里能看到：语法高亮的 `Algorithms.cs`、`Program.cs` 入口、实时运行输出、退出码与耗时，
 还有「在编辑器中打开」按钮跳去改代码。
 
@@ -201,7 +212,23 @@ public static void Run()
 代价是它不认识嵌套插值、预处理指令这些边界情况——但这是**阅读器**，
 不是编辑器，够用。
 
-### 6. 为什么图形逻辑放在 Shapes 而不是窗体里
+### 6. 界面为什么不能写死像素尺寸
+
+第一版把按钮写成 `Width=106 / Height=28`，在 100% 缩放下没问题，
+到了 175%（DPI 168）就全塌了：字体被放大、宽度没变，文字被裁掉，
+右侧那个按钮干脆被挤出可视区。
+
+修法有三条约束：
+
+1. **`AutoScaleMode = AutoScaleMode.Dpi`**，让 WinForms 统一处理缩放
+2. **按钮一律 `AutoSize` + `Padding`**，宽度由文字决定，不猜
+3. **不要手动乘缩放系数**——`AutoScaleMode` 已经在缩放了，
+   再乘一遍就是双重缩放（我曾把搜索框压成一条线，就是这么来的）
+
+`RowStyle` 的 `Absolute` 值可以直接写设计值（96dpi 下的数字），
+WinForms 会自己换算；只有极少数场景才需要手动缩放。
+
+### 7. 为什么图形逻辑放在 Shapes 而不是窗体里
 ```csharp
 // Drawing/Shapes.cs —— 纯函数，只依赖 Graphics
 public static void Circle(Graphics g, Size canvas) { … }
@@ -213,7 +240,7 @@ protected override void OnPaint(PaintEventArgs e) => Shapes.Circle(e.Graphics, C
 这样测试可以 `new Bitmap(400, 320)` → `Graphics.FromImage` → 调 `Shapes.Circle` → 逐像素断言，
 **不需要真的开窗口**。窗体本身只做 `DrawToBitmap` 冒烟测试（不比对像素，字体和 DPI 会漂）。
 
-### 7. 测试为什么不断言像素总数
+### 8. 测试为什么不断言像素总数
 
 抗锯齿算法与 GDI+ 版本会让「非白像素个数」在同一份代码上漂移。
 所以 `ShapesTests` 用的是**结构性断言**：
