@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/CSharpCases/CSharpCases.csproj" />
     <Project Path="src/CSharpCases.WinForms/CSharpCases.WinForms.csproj" />
+    <Project Path="src/CSharpCases.Viewer/CSharpCases.Viewer.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CSharpCases.Tests/CSharpCases.Tests.csproj" />

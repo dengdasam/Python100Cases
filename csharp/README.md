@@ -19,8 +19,29 @@ Linux / macOS 无法编译本项目：`TargetFramework=net10.0-windows` + `UseWi
 
 ## 快速开始
 
+### 方式一：图形界面（推荐）
+
+双击仓库里的 **`run-viewer.cmd`**，或者：
+
 ```bash
-# 跑任意一题（最常用的方式）
+dotnet run --project src/CSharpCases.Viewer
+```
+
+打开后左边是分类树，选中题目即可看代码，按 **F5** 或点「运行」就编译并跑，输出显示在下半屏。
+
+```
+run-viewer.cmd            打开查看器
+run-viewer.cmd 188        直接定位到第 188 题
+run-viewer.cmd 188 --run  定位并立即运行
+```
+
+查看器里能看到：语法高亮的 `Algorithms.cs`、`Program.cs` 入口、实时运行输出、退出码与耗时，
+还有「在编辑器中打开」按钮跳去改代码。
+
+### 方式二：命令行
+
+```bash
+# 跑任意一题
 dotnet run --project Samples/Case001
 
 # 换一题试试
@@ -34,6 +55,9 @@ dotnet run --project src/CSharpCases.WinForms -- 056
 # 跑测试
 dotnet test
 ```
+
+> **cmd 用户注意**：切目录要用 `cd /d D:\...\CSharpCases`（`/d` 是 cmd 的参数，
+> 后面必须跟 Windows 路径 `D:\`，不能写 `/d/workbuddy/...`）。
 
 ## 项目结构
 
@@ -58,10 +82,17 @@ CSharpCases/
 │   │   └── Core/
 │   │       ├── CaseContract.cs    # 题目「约定」：静态 Number/Title/Run
 │   │       └── CaseRunner.cs      # 反射自动发现 + 分发
-│   └── CSharpCases.WinForms/      # 图形题（5 个窗体覆盖 6 个编号）
-│       ├── Program.cs             # 顶级语句：-- list / -- 056
-│       ├── Drawing/Shapes.cs      # 纯绘制逻辑，可被测试直接调用
-│       └── Forms/Case056Form.cs …
+│   ├── CSharpCases.WinForms/      # 图形题（5 个窗体覆盖 6 个编号）
+│   │   ├── Program.cs             # 顶级语句：-- list / -- 056
+│   │   ├── Drawing/Shapes.cs      # 纯绘制逻辑，可被测试直接调用
+│   │   └── Forms/Case056Form.cs …
+│   └── CSharpCases.Viewer/        # ★ 图形界面查看器（双击 run-viewer.cmd 启动）
+│       ├── Program.cs             # WinExe 入口，支持 [编号] [--run]
+│       ├── MainForm.cs            # 左树 / 代码页 / 输出区 / 运行按钮
+│       ├── CaseCatalog.cs         # 合并 Samples/ 目录与移植大纲的分类标题
+│       ├── CaseRunner.cs          # 起子进程跑 dotnet run，流式回传输出
+│       └── SyntaxHighlighter.cs   # 轻量 C# 词法着色
+├── run-viewer.cmd                 # 双击启动查看器（纯 ASCII，cmd 编码安全）
 ├── scripts/                       # 生成与批量校验工具（Python）
 │   ├── split_samples.py           # Cases/*.cs → Samples/CaseNNN/ 三件套
 │   ├── build_samples.py           # 并发编译全部示例
@@ -147,8 +178,30 @@ public static void Run()
 
 > 试过更"巧"的写法 `<Using Include="Local" Alias="Global" />`，会报 `CS0103`，已放弃。
 
-### 4. 为什么图形逻辑放在 Shapes 而不是窗体里
+### 4. 查看器为什么起子进程跑，而不是反射调用
 
+189 个示例是独立 Exe，`Run()` 只是把内容打到控制台。查看器有两种跑法：
+
+- **反射调 `Run()`**：进程内直接调，快，但会**绕过 `Program.cs` 里的
+  `Console.OutputEncoding = Encoding.UTF8`**，中文输出变问号
+- **起子进程 `dotnet run`**：慢 3~6 秒（首次还要编译），但输出和用户手跑完全一致
+
+选了后者。理由：这个工具存在的意义就是「看到真实的运行结果」，
+为了快几秒把中文搞成乱码，等于把主要功能弄坏了。子进程还有个好处：
+某道题死循环或栈溢出，杀掉进程就行，查看器不受影响（所以「停止」按钮才有意义）。
+
+输出是逐行异步到达的，回调在后台线程。如果每行都 `Invoke` 到 UI 线程，
+200 行的题会卡顿；所以改成「每行入队 + 一个 60ms 的 Timer 批量刷进控件」。
+
+### 5. 语法高亮为什么不用现成库
+
+只有 2000 行以内的 C# 文件、只要五种颜色（注释/字符串/关键字/数字/类型名），
+引一个 Roslyn 或 AvalonEdit 太重。手写一个正则扫描器 60 行搞定，零依赖。
+
+代价是它不认识嵌套插值、预处理指令这些边界情况——但这是**阅读器**，
+不是编辑器，够用。
+
+### 6. 为什么图形逻辑放在 Shapes 而不是窗体里
 ```csharp
 // Drawing/Shapes.cs —— 纯函数，只依赖 Graphics
 public static void Circle(Graphics g, Size canvas) { … }
@@ -160,7 +213,7 @@ protected override void OnPaint(PaintEventArgs e) => Shapes.Circle(e.Graphics, C
 这样测试可以 `new Bitmap(400, 320)` → `Graphics.FromImage` → 调 `Shapes.Circle` → 逐像素断言，
 **不需要真的开窗口**。窗体本身只做 `DrawToBitmap` 冒烟测试（不比对像素，字体和 DPI 会漂）。
 
-### 5. 测试为什么不断言像素总数
+### 7. 测试为什么不断言像素总数
 
 抗锯齿算法与 GDI+ 版本会让「非白像素个数」在同一份代码上漂移。
 所以 `ShapesTests` 用的是**结构性断言**：
