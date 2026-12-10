@@ -14,6 +14,56 @@
 
 ---
 
+## C# 版（`csharp/`）
+
+同一套题目另有一份 C# 重写版，目标不是逐行直译，而是**用 C# 的方式重新讲一遍同样的知识点**，
+并补上 C# 特有的坑（`decimal` vs `double`、值类型与引用类型、`IEnumerable` 延迟求值、`async/await` 等）。
+
+| 项目 | 状态 |
+|:--|:--|
+| 示例可运行 | 189 / 189（编号区间 001~200，差额来自合并题） |
+| 每题目录 | 独立 Exe 项目，`dotnet run` 即可，无需命令行参数 |
+| 测试 | 420 个（410 单元测试 + 10 图形测试） |
+| 平台 | **仅 Windows**（含 6 道 WinForms 图形题） |
+| 依赖 | .NET 10 SDK，目标框架 `net10.0-windows` |
+
+### 怎么跑
+
+```bash
+cd csharp
+
+# 方式一：图形界面（推荐，双击也可）
+run-viewer.cmd            # 左树选题、语法高亮看代码、F5 直接运行看输出
+run-viewer.cmd 188        # 直接定位到第 188 题
+run-viewer.cmd 188 --run  # 定位并立即运行
+
+# 方式二：命令行
+dotnet run --project Samples/Case188   # 有理数与分数
+dotnet run --project Samples/Case200   # 线程与异步
+
+# 图形题（056~059 / 063~065）
+dotnet run --project src/CSharpCases.WinForms -- list
+dotnet run --project src/CSharpCases.WinForms -- 056
+
+# 测试
+dotnet test
+```
+
+### 与 Python 版的设计差异
+
+| 维度 | Python 版 | C# 版 |
+|:--|:--|:--|
+| 测试方式 | 输出文本快照 + 三层归一化 | **直接断言具体值**，不用快照 |
+| GUI 题 | tkinter 窗口 | WinForms 窗体 + 像素断言 |
+| 平台 | 跨平台 | Windows 专属 |
+| 金额 | `float` | `decimal`（并说明原因） |
+| 随机/耗时题 | 掩码处理输出 | 断言不变量（区间、去重后相等） |
+
+C# 版的详细设计取舍（为什么全仓 Windows、为什么每题目一个独立 Exe、
+为什么查看器起子进程跑、界面为什么不写死像素尺寸）见 [`csharp/README.md`](csharp/README.md)。
+
+---
+
 ## 目录结构
 
 ```
@@ -30,7 +80,12 @@ Python100Cases/
 ├── tests/expected/        # 每个示例的期望输出（断言基线，200 份）
 ├── run_all.py             # 检查「能不能跑起来」
 ├── run_tests.py           # 检查「结果对不对」
-└── build_docs.py          # 从脚本 + 基线重新生成 docs/ 的 12~15 章
+├── build_docs.py          # 从脚本 + 基线重新生成 docs/ 的 12~15 章
+└── csharp/                # C# 重写版：189 个独立 Exe 项目 + WinForms 查看器
+    ├── Samples/Case001 … Case200/
+    ├── src/CSharpCases.Viewer/      # 图形界面查看器
+    ├── src/CSharpCases.WinForms/    # 图形题窗体
+    └── run-viewer.cmd               # 双击启动查看器
 ```
 
 ---
