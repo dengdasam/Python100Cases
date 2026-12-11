@@ -14,40 +14,21 @@
 
 ---
 
-## C# 版（`csharp/`）
+## 姊妹项目：C# 版
 
-同一套题目另有一份 C# 重写版，目标不是逐行直译，而是**用 C# 的方式重新讲一遍同样的知识点**，
+同一套题目另有一份 C# 重写版，已独立成仓库：
+
+> **[dengdasam/CSharpCases](https://github.com/dengdasam/CSharpCases)**
+
+目标不是逐行直译，而是**用 C# 的方式重新讲一遍同样的知识点**，
 并补上 C# 特有的坑（`decimal` vs `double`、值类型与引用类型、`IEnumerable` 延迟求值、`async/await` 等）。
 
-| 项目 | 状态 |
+| 项目 | C# 版 |
 |:--|:--|
-| 示例可运行 | 189 / 189（编号区间 001~200，差额来自合并题） |
-| 每题目录 | 独立 Exe 项目，`dotnet run` 即可，无需命令行参数 |
-| 测试 | 420 个（410 单元测试 + 10 图形测试） |
-| 平台 | **仅 Windows**（含 6 道 WinForms 图形题） |
-| 依赖 | .NET 10 SDK，目标框架 `net10.0-windows` |
-
-### 怎么跑
-
-```bash
-cd csharp
-
-# 方式一：图形界面（推荐，双击也可）
-run-viewer.cmd            # 左树选题、语法高亮看代码、F5 直接运行看输出
-run-viewer.cmd 188        # 直接定位到第 188 题
-run-viewer.cmd 188 --run  # 定位并立即运行
-
-# 方式二：命令行
-dotnet run --project Samples/Case188   # 有理数与分数
-dotnet run --project Samples/Case200   # 线程与异步
-
-# 图形题（056~059 / 063~065）
-dotnet run --project src/CSharpCases.WinForms -- list
-dotnet run --project src/CSharpCases.WinForms -- 056
-
-# 测试
-dotnet test
-```
+| 规模 | 189 个独立 Exe 项目（编号 001~200，差额来自合并题）+ 420 个测试 |
+| 跑法 | 图形界面查看器（左树选题 / 语法高亮 / F5 运行），或 `dotnet run --project Samples/CaseNNN` |
+| 快速体验 | [下载 Release 附件](https://github.com/dengdasam/CSharpCases/releases/latest)，自包含单文件，解压即用 |
+| 平台 | **仅 Windows**（含 6 道 WinForms 图形题），.NET 10 SDK |
 
 ### 与 Python 版的设计差异
 
@@ -59,8 +40,9 @@ dotnet test
 | 金额 | `float` | `decimal`（并说明原因） |
 | 随机/耗时题 | 掩码处理输出 | 断言不变量（区间、去重后相等） |
 
-C# 版的详细设计取舍（为什么全仓 Windows、为什么每题目一个独立 Exe、
-为什么查看器起子进程跑、界面为什么不写死像素尺寸）见 [`csharp/README.md`](csharp/README.md)。
+> 为什么 C# 版拆到独立仓库：两套代码的构建工具链（`dotnet` vs `python`）、
+> 平台约束（Windows 专属 vs 跨平台）、测试方式完全不同，放一起反而让 clone 体积
+> 和 CI 都变复杂。拆开后各自专注一件事，互相用超链接指路。
 
 ---
 
@@ -81,12 +63,9 @@ Python100Cases/
 ├── run_all.py             # 检查「能不能跑起来」
 ├── run_tests.py           # 检查「结果对不对」
 ├── build_docs.py          # 从脚本 + 基线重新生成 docs/ 的 12~15 章
-└── csharp/                # C# 重写版：189 个独立 Exe 项目 + WinForms 查看器
-    ├── Samples/Case001 … Case200/
-    ├── src/CSharpCases.Viewer/      # 图形界面查看器
-    ├── src/CSharpCases.WinForms/    # 图形题窗体
-    └── run-viewer.cmd               # 双击启动查看器
 ```
+
+> C# 版在独立仓库：[dengdasam/CSharpCases](https://github.com/dengdasam/CSharpCases)
 
 ---
 
